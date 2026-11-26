@@ -14,6 +14,7 @@ test('Base32 preserves secret bytes including partial groups', () => {
 test('extracts a real QR image, copies the secret and generates codes on request', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.goto('/tools/2fa')
+  await expect(page.getByRole('button', { name: '选择二维码图片' })).toBeVisible()
   await page.locator('input[type=file]').setInputFiles(fixture('account.png'))
   await expect(page.getByLabel('提取的密钥')).toHaveValue(secret)
   await expect(page.getByText('Example:alice', { exact: true })).toBeVisible()
@@ -32,6 +33,7 @@ test('extracts a real QR image, copies the secret and generates codes on request
 
 test('text extraction clears stale results and offers manual copy when clipboard is blocked', async ({ page }) => {
   await page.goto('/tools/2fa')
+  await expect(page.getByRole('button', { name: '选择二维码图片' })).toBeVisible()
   await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {
     value: { writeText: async () => { throw new Error('blocked') } }, configurable: true,
   }))
@@ -51,6 +53,7 @@ test('pastes and drops images, and clears the result for a blank image', async (
   const { readFile } = await import('node:fs/promises')
   const bytes = Array.from(await readFile(fixture('account.png')))
   await page.goto('/tools/2fa')
+  await expect(page.getByRole('button', { name: '选择二维码图片' })).toBeVisible()
   for (const kind of ['paste', 'drop']) {
     await page.evaluate(({ bytes, kind }) => {
       const data = new DataTransfer()
