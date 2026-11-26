@@ -28,8 +28,8 @@ const TOOLS: Tool[] = [
     tags: ['工具', '在线'],
   },
   {
-    name: '2FA 验证码',
-    description: '填入 2FA 密钥或粘贴二维码截图，即时生成动态验证码，全程只在浏览器中计算。',
+    name: '2FA 密钥与验证码',
+    description: '二维码提取密钥与动态验证码。',
     internal: '/tools/2fa',
     tags: ['工具', '在线'],
   },

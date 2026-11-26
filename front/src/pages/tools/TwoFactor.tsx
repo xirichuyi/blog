@@ -5,7 +5,7 @@ import { AlertCircle, ArrowLeft, Check, Copy, ImageUp, KeyRound, Loader2, Trash2
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { decodeQrImage } from '@/lib/qr-image'
-import { parseOtpInput, secondsRemaining, totp, type OtpAccount } from '@/lib/totp'
+import { encodeBase32, parseOtpInput, secondsRemaining, totp, type OtpAccount } from '@/lib/totp'
 import { cn } from '@/lib/utils'
 
 interface Entry extends OtpAccount {
@@ -82,9 +82,55 @@ function CodeCard({ entry, code, now, onRemove }: { entry: Entry; code?: string;
   )
 }
 
+function ExtractedSecret({ account }: { account: OtpAccount }) {
+  const secret = encodeBase32(account.secret)
+  const [message, setMessage] = useState('')
+  return (
+    <div className="space-y-2 rounded-xl border border-border p-4">
+      <p className="break-words text-sm text-muted-foreground">{account.label || '未命名密钥'}</p>
+      <label className="block text-sm font-medium">
+        密钥
+        <Textarea readOnly value={secret} aria-label="提取的密钥" spellCheck={false}
+          className="mt-2 resize-none break-all font-mono" onFocus={(event) => event.target.select()} />
+      </label>
+      <Button type="button" onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(secret)
+          setMessage('密钥已复制')
+        } catch {
+          setMessage('复制失败，请选中上方密钥手动复制')
+        }
+      }}><Copy className="size-4" /> 复制密钥</Button>
+      <p role="status" className="text-sm text-muted-foreground">{message}</p>
+    </div>
+  )
+}
+
 // Browser-only 2FA code generator linked from Projects.
 export default function TwoFactor() {
   const [input, setInput] = useState('')
+  const [extracted, setExtracted] = useState<{ accounts: OtpAccount[]; raw: string; id: number } | null>(null)
+  const [rawMessage, setRawMessage] = useState('')
+  const extractionId = useRef(0)
+  useEffect(() => () => { extractionId.current += 1 }, [])
+
+  const clearExtraction = useCallback(() => {
+    const id = ++extractionId.current
+    setExtracted(null)
+    setRawMessage('')
+    setError('')
+    setReading(false)
+    return id
+  }, [])
+
+  const extractText = useCallback((text: string, id: number) => {
+    try {
+      setExtracted({ accounts: parseOtpInput(text), raw: text, id })
+      setError('')
+    } catch (error) {
+      setError(error instanceof Error ? error.message : '无法识别这段内容')
+    }
+  }, [])
   const [entries, setEntries] = useState<Entry[]>([])
   const [codes, setCodes] = useState<Record<number, string>>({})
   const [now, setNow] = useState(() => Date.now())
@@ -125,22 +171,24 @@ export default function TwoFactor() {
   }, [])
 
   const addFromImage = useCallback(async (image: Blob) => {
+    const id = clearExtraction()
+    setInput('')
     setReading(true)
-    setError('')
     try {
       const text = await decodeQrImage(image)
+      if (id !== extractionId.current) return
       if (text === null) setError('没有在图片里找到二维码，换一张更清晰或裁剪过的截图试试')
       else if (!/^otpauth(-migration)?:\/\//i.test(text.trim())) setError('这张二维码不是 2FA 密钥（内容不是 otpauth 链接）')
-      else addFromText(text.trim())
+      else extractText(text.trim(), id)
     } catch {
-      setError('图片无法读取，请换一张 PNG 或 JPG')
+      if (id === extractionId.current) setError('图片无法读取，请换一张 PNG 或 JPG')
     } finally {
-      setReading(false)
+      if (id === extractionId.current) setReading(false)
     }
-  }, [addFromText])
+  }, [clearExtraction, extractText])
 
   // Paste anywhere on the page: an image is scanned as a QR code, and text
-  // pasted outside the input box is added straight away.
+  // pasted outside the input box is extracted straight away.
   useEffect(() => {
     function onPaste(event: ClipboardEvent) {
       const image = Array.from(event.clipboardData?.files ?? []).find((file) => file.type.startsWith('image/'))
@@ -154,12 +202,12 @@ export default function TwoFactor() {
       const text = event.clipboardData?.getData('text/plain').trim()
       if (text) {
         event.preventDefault()
-        addFromText(text)
+        extractText(text, clearExtraction())
       }
     }
     window.addEventListener('paste', onPaste)
     return () => window.removeEventListener('paste', onPaste)
-  }, [addFromImage, addFromText])
+  }, [addFromImage, clearExtraction, extractText])
 
   useEffect(() => {
     if (entries.length === 0) return
@@ -187,13 +235,13 @@ export default function TwoFactor() {
 
   function submit(event: React.FormEvent) {
     event.preventDefault()
-    if (addFromText(input)) setInput('')
+    extractText(input.trim(), clearExtraction())
   }
 
   return (
     <div className="mx-auto max-w-2xl px-6 py-16 sm:px-8">
       <Helmet>
-        <title>2FA 验证码 · chuyi's blog</title>
+        <title>2FA 密钥与验证码 · chuyi's blog</title>
       </Helmet>
 
       <Link
@@ -207,9 +255,9 @@ export default function TwoFactor() {
         <div className="mb-3 inline-flex size-11 items-center justify-center rounded-xl bg-secondary text-foreground">
           <KeyRound className="size-5" />
         </div>
-        <h1 className="text-2xl font-bold tracking-tight">2FA 验证码</h1>
+        <h1 className="text-2xl font-bold tracking-tight">2FA 密钥与验证码</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          填入 2FA 密钥，或直接粘贴二维码截图，立即得到当前的动态验证码。全部在浏览器里计算，密钥不会上传，也不会保存。
+          提取密钥 · 生成验证码
         </p>
       </header>
 
@@ -224,7 +272,7 @@ export default function TwoFactor() {
           value={input}
           onChange={(event) => {
             setInput(event.target.value)
-            setError('')
+            clearExtraction()
           }}
           onKeyDown={(event) => {
             if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -233,7 +281,7 @@ export default function TwoFactor() {
             }
           }}
           rows={2}
-          placeholder="密钥（如 JBSW Y3DP EHPK 3PXP）或 otpauth:// 链接"
+          placeholder="密钥或 otpauth:// 链接"
           aria-label="2FA 密钥或 otpauth 链接"
           autoComplete="off"
           autoCapitalize="off"
@@ -242,14 +290,14 @@ export default function TwoFactor() {
           className="min-h-0 resize-none font-mono text-sm"
         />
         <div className="flex flex-col gap-3 sm:flex-row">
-          <Button type="submit" disabled={!input.trim() || !supported} className="h-11 sm:flex-1">
-            <KeyRound className="size-4" /> 获取验证码
+          <Button type="submit" disabled={!input.trim()} className="h-11 sm:flex-1">
+            <KeyRound className="size-4" /> 提取密钥
           </Button>
           <Button
             type="button"
             variant="outline"
             className="h-11 sm:flex-1"
-            disabled={reading || !supported}
+            disabled={reading}
             onClick={() => fileInputRef.current?.click()}
           >
             {reading ? <Loader2 className="size-4 animate-spin" /> : <ImageUp className="size-4" />}
@@ -281,14 +329,14 @@ export default function TwoFactor() {
           setDragging(false)
           const file = Array.from(event.dataTransfer.files).find((item) => item.type.startsWith('image/'))
           if (file) void addFromImage(file)
-          else setError('请拖入一张图片')
+          else { clearExtraction(); setError('请拖入一张图片') }
         }}
         className={cn(
           'mt-3 rounded-xl border border-dashed px-4 py-5 text-center text-sm text-muted-foreground transition-colors',
           dragging ? 'border-primary/60 bg-primary/5 text-foreground' : 'border-border',
         )}
       >
-        在此页面按 <kbd className="rounded border border-border bg-secondary px-1.5 py-0.5 font-mono text-xs">Ctrl/⌘ + V</kbd> 粘贴二维码截图，或把图片拖到这里
+        拖入二维码图片，或 <kbd className="rounded border border-border bg-secondary px-1.5 py-0.5 font-mono text-xs">Ctrl/⌘ + V</kbd> 粘贴截图
       </div>
 
       <div className="mt-4 min-h-5 text-sm" aria-live="polite">
@@ -298,6 +346,36 @@ export default function TwoFactor() {
           </p>
         )}
       </div>
+
+      {extracted && (
+        <section className="mt-4 space-y-3" aria-label="提取结果">
+          <div className="flex items-center justify-between">
+            <h2 className="font-medium">提取的密钥</h2>
+            <Button type="button" variant="ghost" onClick={() => { clearExtraction(); setInput('') }}>清除提取结果</Button>
+          </div>
+          {extracted.accounts.map((account, index) => (
+            <ExtractedSecret key={`${extracted.id}:${index}`} account={account} />
+          ))}
+          <Button type="button" variant="outline" disabled={!supported} onClick={() => addFromText(extracted.raw)}>
+            用于生成验证码
+          </Button>
+          <details className="rounded-xl border border-border p-4 text-sm">
+            <summary className="cursor-pointer">原始内容</summary>
+            <Textarea readOnly value={extracted.raw} aria-label="二维码原始内容" className="my-3 font-mono"
+              onFocus={(event) => event.target.select()} />
+            <Button type="button" variant="outline" onClick={async () => {
+              const id = extracted.id
+              try {
+                await navigator.clipboard.writeText(extracted.raw)
+                if (id === extractionId.current) setRawMessage('原始内容已复制')
+              } catch {
+                if (id === extractionId.current) setRawMessage('复制失败，请选中原始内容手动复制')
+              }
+            }}>复制原始内容</Button>
+            <p role="status" className="mt-2 text-muted-foreground">{rawMessage}</p>
+          </details>
+        </section>
+      )}
 
       {entries.length > 0 && (
         <section className="mt-4" aria-label="验证码">
@@ -323,13 +401,7 @@ export default function TwoFactor() {
         </section>
       )}
 
-      <div className="mt-12 space-y-2 border-t border-border/60 pt-6 text-xs leading-relaxed text-muted-foreground">
-        <p>
-          <span className="font-medium text-foreground/80">说明。</span>{' '}
-          支持 Base32 密钥、otpauth://totp 链接、绑定页面的二维码，以及 Google Authenticator「转移账号」导出的二维码（可一次导入多个）。
-        </p>
-        <p>验证码按本机时间计算；如果总是提示错误，先检查设备时间是否准确。密钥只留在这个标签页的内存里，刷新或关闭页面即清空。</p>
-      </div>
+      <p className="mt-8 text-xs text-muted-foreground">仅本地处理，刷新即清空。</p>
     </div>
   )
 }

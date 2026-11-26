@@ -18,6 +18,23 @@ export class OtpParseError extends Error {}
 
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
 
+/** Encode a shared secret as an unpadded RFC 4648 Base32 string. */
+export function encodeBase32(bytes: Uint8Array): string {
+  let result = ''
+  let buffer = 0
+  let bits = 0
+  for (const byte of bytes) {
+    buffer = (buffer << 8) | byte
+    bits += 8
+    while (bits >= 5) {
+      bits -= 5
+      result += BASE32[(buffer >>> bits) & 31]
+    }
+  }
+  if (bits) result += BASE32[(buffer << (5 - bits)) & 31]
+  return result
+}
+
 /** Decode an RFC 4648 base32 secret. Spaces, dashes, padding and case are ignored. */
 export function decodeBase32(input: string): Uint8Array {
   const text = input.replace(/[\s-]/g, '').replace(/=+$/, '').toUpperCase()
