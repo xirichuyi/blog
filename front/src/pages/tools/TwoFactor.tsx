@@ -82,54 +82,20 @@ function CodeCard({ entry, code, now, onRemove }: { entry: Entry; code?: string;
   )
 }
 
-function ExtractedSecret({ account }: { account: OtpAccount }) {
-  const secret = encodeBase32(account.secret)
-  const [message, setMessage] = useState('')
-  return (
-    <div className="space-y-2 rounded-xl border border-border p-4">
-      <p className="break-words text-sm text-muted-foreground">{account.label || '未命名密钥'}</p>
-      <label className="block text-sm font-medium">
-        密钥
-        <Textarea readOnly value={secret} aria-label="提取的密钥" spellCheck={false}
-          className="mt-2 resize-none break-all font-mono" onFocus={(event) => event.target.select()} />
-      </label>
-      <Button type="button" onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(secret)
-          setMessage('密钥已复制')
-        } catch {
-          setMessage('复制失败，请选中上方密钥手动复制')
-        }
-      }}><Copy className="size-4" /> 复制密钥</Button>
-      <p role="status" className="text-sm text-muted-foreground">{message}</p>
-    </div>
-  )
-}
-
 // Browser-only 2FA code generator linked from Projects.
 export default function TwoFactor() {
   const [input, setInput] = useState('')
-  const [extracted, setExtracted] = useState<{ accounts: OtpAccount[]; raw: string; id: number } | null>(null)
-  const [rawMessage, setRawMessage] = useState('')
+  const [copyMessage, setCopyMessage] = useState('')
   const extractionId = useRef(0)
+  const source = useRef<string | null>(null)
   useEffect(() => () => { extractionId.current += 1 }, [])
 
   const clearExtraction = useCallback(() => {
-    const id = ++extractionId.current
-    setExtracted(null)
-    setRawMessage('')
+    source.current = null
+    setCopyMessage('')
     setError('')
     setReading(false)
-    return id
-  }, [])
-
-  const extractText = useCallback((text: string, id: number) => {
-    try {
-      setExtracted({ accounts: parseOtpInput(text), raw: text, id })
-      setError('')
-    } catch (error) {
-      setError(error instanceof Error ? error.message : '无法识别这段内容')
-    }
+    return ++extractionId.current
   }, [])
   const [entries, setEntries] = useState<Entry[]>([])
   const [codes, setCodes] = useState<Record<number, string>>({})
@@ -169,6 +135,29 @@ export default function TwoFactor() {
       return false
     }
   }, [])
+
+  const extractText = useCallback((text: string, id: number) => {
+    if (id !== extractionId.current) return
+    try {
+      const accounts = parseOtpInput(text)
+      setInput(accounts.map((account) => encodeBase32(account.secret)).join('\n'))
+      source.current = text
+      addFromText(text)
+    } catch (error) {
+      setError(error instanceof Error ? error.message : '无法识别这段内容')
+    }
+  }, [addFromText])
+
+  async function copySecret() {
+    const id = extractionId.current
+    try {
+      const secrets = parseOtpInput(input).map((account) => encodeBase32(account.secret)).join('\n')
+      await navigator.clipboard.writeText(secrets)
+      if (id === extractionId.current) setCopyMessage('密钥已复制')
+    } catch {
+      if (id === extractionId.current) setCopyMessage('复制失败，请选中输入框中的密钥手动复制')
+    }
+  }
 
   const addFromImage = useCallback(async (image: Blob) => {
     const id = clearExtraction()
@@ -235,7 +224,8 @@ export default function TwoFactor() {
 
   function submit(event: React.FormEvent) {
     event.preventDefault()
-    extractText(input.trim(), clearExtraction())
+    const text = source.current ?? input.trim()
+    extractText(text, clearExtraction())
   }
 
   return (
@@ -256,9 +246,6 @@ export default function TwoFactor() {
           <KeyRound className="size-5" />
         </div>
         <h1 className="text-2xl font-bold tracking-tight">2FA 密钥与验证码</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          提取密钥 · 生成验证码
-        </p>
       </header>
 
       {!supported && (
@@ -289,9 +276,15 @@ export default function TwoFactor() {
           spellCheck={false}
           className="min-h-0 resize-none font-mono text-sm"
         />
+        <div className="flex items-center justify-end gap-3">
+          <span role="status" className="text-xs text-muted-foreground">{copyMessage}</span>
+          <Button type="button" variant="ghost" size="sm" disabled={!input.trim()} onClick={() => void copySecret()}>
+            <Copy className="size-3.5" /> 复制密钥
+          </Button>
+        </div>
         <div className="flex flex-col gap-3 sm:flex-row">
-          <Button type="submit" disabled={!input.trim()} className="h-11 sm:flex-1">
-            <KeyRound className="size-4" /> 提取密钥
+          <Button type="submit" disabled={!input.trim() || !supported} className="h-11 sm:flex-1">
+            <KeyRound className="size-4" /> 获取验证码
           </Button>
           <Button
             type="button"
@@ -346,36 +339,6 @@ export default function TwoFactor() {
           </p>
         )}
       </div>
-
-      {extracted && (
-        <section className="mt-4 space-y-3" aria-label="提取结果">
-          <div className="flex items-center justify-between">
-            <h2 className="font-medium">提取的密钥</h2>
-            <Button type="button" variant="ghost" onClick={() => { clearExtraction(); setInput('') }}>清除提取结果</Button>
-          </div>
-          {extracted.accounts.map((account, index) => (
-            <ExtractedSecret key={`${extracted.id}:${index}`} account={account} />
-          ))}
-          <Button type="button" variant="outline" disabled={!supported} onClick={() => addFromText(extracted.raw)}>
-            用于生成验证码
-          </Button>
-          <details className="rounded-xl border border-border p-4 text-sm">
-            <summary className="cursor-pointer">原始内容</summary>
-            <Textarea readOnly value={extracted.raw} aria-label="二维码原始内容" className="my-3 font-mono"
-              onFocus={(event) => event.target.select()} />
-            <Button type="button" variant="outline" onClick={async () => {
-              const id = extracted.id
-              try {
-                await navigator.clipboard.writeText(extracted.raw)
-                if (id === extractionId.current) setRawMessage('原始内容已复制')
-              } catch {
-                if (id === extractionId.current) setRawMessage('复制失败，请选中原始内容手动复制')
-              }
-            }}>复制原始内容</Button>
-            <p role="status" className="mt-2 text-muted-foreground">{rawMessage}</p>
-          </details>
-        </section>
-      )}
 
       {entries.length > 0 && (
         <section className="mt-4" aria-label="验证码">
