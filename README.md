@@ -48,3 +48,18 @@ cd backend && cargo fmt --all -- --check && cargo clippy --all-targets --locked 
 Pushes to `main` are built and deployed by `.github/workflows/deploy.yml`.
 Pull requests run the same build checks without deploying. Runtime boundaries
 and rollback requirements are documented in [`ARCHITECTURE.md`](ARCHITECTURE.md).
+
+## Public project discovery
+
+`front/src/lib/projects.json` is shared by the Projects screen and
+`front/scripts/build-seo.mjs`. `npm run build` generates route-specific HTML
+under `dist/__seo/` for `/projects`, `/tools/2fa`, `/tools/gitbook2epub`, and
+`/tools/quant`. These documents contain visible public introductions and links
+before JavaScript runs; React replaces the initial content when loaded.
+
+Production Nginx uses `try_files $uri /__seo$uri.html @ssr;` in `location /`.
+Keep the generic `index.html` separate: article metadata and the dynamic sitemap
+continue to come from the Rust backend. Upload assets and `__seo` documents
+before activating the new entrypoint, retain old assets for existing clients,
+and use directory mode 755 / file mode 644. `scripts/check-seo-live.mjs` (run
+from `front/`) checks the public pages in Chromium without account credentials.
