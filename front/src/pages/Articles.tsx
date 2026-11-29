@@ -1,7 +1,6 @@
 import { HoverSurface } from '@/components/HoverSurface'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Helmet } from 'react-helmet-async'
 import { Lock } from 'lucide-react'
 import { listArticles, getCategories, getTags, type Article, type Category, type Tag } from '@/services/api'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -72,9 +71,6 @@ export default function Articles() {
 
   return (
     <div className="mx-auto max-w-2xl px-6 py-16 sm:py-24">
-      <Helmet>
-        <title>Archive · chuyi's blog</title>
-      </Helmet>
 
       <header className="public-page-head">
         <p className="literary-kicker">ARCHIVE · 文稿</p>

@@ -11,6 +11,7 @@ try {
   const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(url,{waitUntil:'networkidle'})
   await page.locator('summary').filter({hasText:g.heading}).waitFor()
   assert.equal(await page.title(),g.title+" · chuyi's blog")
+  assert(!(await page.locator('meta[name=robots]').getAttribute('content')).includes('noindex'))
   assert.equal(await page.locator('link[rel="canonical"]').count(),1)
   assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'),url)
   await page.locator('summary').filter({hasText:g.heading}).click();assert(await page.getByRole('heading',{name:g.questions[0].q,exact:true}).isVisible())
