@@ -19,7 +19,7 @@
   },
   {
     "name": "2FA 密钥与验证码",
-    "description": "二维码提取密钥与动态验证码。",
+    "description": "从二维码提取 2FA 密钥，或输入密钥生成 TOTP 动态验证码；全部在浏览器本地处理。",
     "internal": "/tools/2fa",
     "tags": [
       "工具",
@@ -36,8 +36,8 @@
     ]
   },
   {
-    "name": "账单分析",
-    "description": "将微信账单整理成清晰的财务报告，数据全部留在浏览器中处理。",
+    "name": "见微 · 微信账单分析",
+    "description": "导入微信 Excel 账单，查看收支统计与消费报告，账单数据在浏览器本地处理。",
     "url": "https://bill.chuyi.uk/",
     "tags": [
       "工具",

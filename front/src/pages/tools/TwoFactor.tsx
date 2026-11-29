@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Helmet } from 'react-helmet-async'
+import ToolGuide from '@/components/ToolGuide'
 import { Link } from 'react-router-dom'
 import { AlertCircle, ArrowLeft, Check, Copy, ImageUp, KeyRound, Loader2, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -230,9 +230,6 @@ export default function TwoFactor() {
 
   return (
     <div className="mx-auto max-w-2xl px-6 py-16 sm:px-8">
-      <Helmet>
-        <title>2FA 密钥与验证码 · chuyi's blog</title>
-      </Helmet>
 
       <Link
         to="/projects"
@@ -365,6 +362,7 @@ export default function TwoFactor() {
       )}
 
       <p className="mt-8 text-xs text-muted-foreground">仅本地处理，刷新即清空。</p>
+      <ToolGuide route="/tools/2fa" />
     </div>
   )
 }

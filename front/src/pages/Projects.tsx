@@ -23,11 +23,12 @@ export default function Projects() {
       <Helmet>
         <title>在线工具与自建项目 · chuyi's blog</title>
         <meta name="description" content="chuyi 的在线工具与自建项目：GitBook 转 EPUB、2FA 密钥与验证码、账单分析、订阅管理和 USDT 支付网关。" />
+        <link rel="canonical" href="https://blog.chuyi.uk/projects" />
       </Helmet>
 
       <header className="public-page-head">
         <p className="literary-kicker">PROJECTS · 造物</p>
-        <h1>做过的一些小东西</h1>
+        <h1>在线工具与自建项目</h1>
         <p>代码、工具与长期运行的服务。它们来自真实需要，也记录着不同阶段的兴趣。</p>
       </header>
 

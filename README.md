@@ -63,3 +63,10 @@ continue to come from the Rust backend. Upload assets and `__seo` documents
 before activating the new entrypoint, retain old assets for existing clients,
 and use directory mode 755 / file mode 644. `scripts/check-seo-live.mjs` (run
 from `front/`) checks the public pages in Chromium without account credentials.
+
+Tool titles, descriptions, usage steps and common questions are maintained in
+`front/src/lib/tool-guides.json`. Both the initial HTML generator and the React
+`ToolGuide` component use this data. Keep the guides in ordinary, expandable
+page content; avoid crawler-only copy. Run `node scripts/check-tool-seo.mjs`
+from `front/` after deployment to check live metadata, client navigation,
+rendered guides and the private monitor's noindex header.
