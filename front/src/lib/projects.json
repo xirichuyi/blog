@@ -1,0 +1,100 @@
+[
+  {
+    "name": "GitBook 转 EPUB",
+    "description": "输入 GitBook 或 bookdown 地址，生成适合离线阅读的 EPUB 电子书。",
+    "internal": "/tools/gitbook2epub",
+    "tags": [
+      "工具",
+      "在线"
+    ]
+  },
+  {
+    "name": "邮件阅读器 · IMAP",
+    "description": "读取常见 IMAP 邮箱的最近邮件，凭据只在本次使用中有效，不会保存。",
+    "internal": "/tools/mailbox",
+    "tags": [
+      "工具",
+      "在线"
+    ]
+  },
+  {
+    "name": "2FA 密钥与验证码",
+    "description": "从二维码提取 2FA 密钥，或输入密钥生成 TOTP 动态验证码；全部在浏览器本地处理。",
+    "internal": "/tools/2fa",
+    "tags": [
+      "工具",
+      "在线"
+    ]
+  },
+  {
+    "name": "量化收益 · Barter",
+    "description": "查看自托管 BTC 做市程序的只读收益曲线和表现快照。",
+    "internal": "/tools/quant",
+    "tags": [
+      "量化",
+      "实时"
+    ]
+  },
+  {
+    "name": "见微 · 微信账单分析",
+    "description": "导入微信 Excel 账单，查看收支统计与消费报告，账单数据在浏览器本地处理。",
+    "url": "https://bill.chuyi.uk/",
+    "tags": [
+      "工具",
+      "在线"
+    ]
+  },
+  {
+    "name": "代理节点",
+    "description": "面向授权设备的代理节点与连接状态页面。",
+    "url": "https://zhoumaosen.top/proxy",
+    "tags": [
+      "代理"
+    ]
+  },
+  {
+    "name": "Jamie-Node · 订阅管理",
+    "description": "管理订阅与兑换卡密。",
+    "url": "https://sub.chuyi.uk/",
+    "tags": [
+      "服务",
+      "在线"
+    ]
+  },
+  {
+    "name": "USDTPay · 支付网关",
+    "description": "非托管多链 USDT 支付网关，支持钱包直结算、签名回调和 REST API。",
+    "url": "https://pay.chuyi.uk/",
+    "tags": [
+      "工具",
+      "在线"
+    ]
+  },
+  {
+    "name": "Sub2API · AI 网关",
+    "description": "统一路由和管理多个 AI 服务商的请求。",
+    "url": "https://sub2api.chuyi.uk",
+    "tags": [
+      "工具",
+      "AI"
+    ]
+  },
+  {
+    "name": "商城",
+    "description": "浏览和购买站点提供的商品与服务。",
+    "url": "https://shop.chuyi.uk/",
+    "tags": [
+      "服务",
+      "在线"
+    ]
+  },
+  {
+    "name": "Chrome",
+    "description": "通过网页访问自建的 Chrome 浏览器环境。",
+    "url": "https://chrome-1.chuyi.uk/vnc.html?autoconnect=1&resize=scale",
+    "tags": [
+      "工具",
+      "在线"
+    ]
+  }
+]

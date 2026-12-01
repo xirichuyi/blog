@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
   Check,
@@ -349,30 +349,28 @@ export default function ArticleDetail() {
           {(adjacent.newer || adjacent.older) && (
             <nav className="article-pagination mt-20 grid gap-3 pt-7 sm:grid-cols-2" aria-label="Article navigation">
               {adjacent.older ? (
-                <button
-                  type="button"
-                  onClick={() => navigate(`/article/${adjacent.older!.id}`)}
+                <Link
+                  to={`/article/${adjacent.older!.id}`}
                   className="group rounded-xl p-4 text-left transition-colors"
                 >
                   <span className="flex items-center gap-1 text-xs text-muted-foreground">
                     <ChevronLeft className="size-3.5" /> Older · J
                   </span>
                   <span className="mt-1 block truncate text-sm font-medium">{adjacent.older.title}</span>
-                </button>
+                </Link>
               ) : (
                 <span />
               )}
               {adjacent.newer && (
-                <button
-                  type="button"
-                  onClick={() => navigate(`/article/${adjacent.newer!.id}`)}
+                <Link
+                  to={`/article/${adjacent.newer!.id}`}
                   className="group rounded-xl p-4 text-right transition-colors"
                 >
                   <span className="flex items-center justify-end gap-1 text-xs text-muted-foreground">
                     K · Newer <ChevronRight className="size-3.5" />
                   </span>
                   <span className="mt-1 block truncate text-sm font-medium">{adjacent.newer.title}</span>
-                </button>
+                </Link>
               )}
             </nav>
           )}

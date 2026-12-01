@@ -5,89 +5,7 @@ import { Link } from 'react-router-dom'
 import { ExternalLink, ArrowRight } from 'lucide-react'
 import { COMMON_LINKS, faviconUrl } from '@/lib/common-links'
 
-interface Tool {
-  name: string
-  description: string
-  internal?: string
-  url?: string
-  tags?: string[]
-}
-
-// Public tools and services maintained for this site.
-const TOOLS: Tool[] = [
-  {
-    name: 'GitBook 转 EPUB',
-    description: '输入 GitBook 或 bookdown 地址，生成适合离线阅读的 EPUB 电子书。',
-    internal: '/tools/gitbook2epub',
-    tags: ['工具', '在线'],
-  },
-  {
-    name: '邮件阅读器 · IMAP',
-    description: '读取常见 IMAP 邮箱的最近邮件，凭据只在本次使用中有效，不会保存。',
-    internal: '/tools/mailbox',
-    tags: ['工具', '在线'],
-  },
-  {
-    name: '2FA 验证码',
-    description: '填入 2FA 密钥或粘贴二维码截图，即时生成动态验证码，全程只在浏览器中计算。',
-    internal: '/tools/2fa',
-    tags: ['工具', '在线'],
-  },
-  {
-    name: '量化收益 · Barter',
-    description: '查看自托管 BTC 做市程序的只读收益曲线和表现快照。',
-    internal: '/tools/quant',
-    tags: ['量化', '实时'],
-  },
-  {
-    name: '账单分析',
-    description: '将微信账单整理成清晰的财务报告，数据全部留在浏览器中处理。',
-    url: 'https://bill.chuyi.uk/',
-    tags: ['工具', '在线'],
-  },
-  {
-    name: '代理节点',
-    description: '面向授权设备的代理节点与连接状态页面。',
-    url: 'https://zhoumaosen.top/proxy',
-    tags: ['代理'],
-  },
-  {
-    name: 'Jamie-Node · 订阅管理',
-    description: '管理订阅与兑换卡密。',
-    url: 'https://sub.chuyi.uk/',
-    tags: ['服务', '在线'],
-  },
-  {
-    name: '服务器监控',
-    description: '实时查看 CPU、内存、磁盘、网络和运行时长。',
-    url: 'https://nodes.chuyi.uk/',
-    tags: ['监控'],
-  },
-  {
-    name: 'USDTPay · 支付网关',
-    description: '非托管多链 USDT 支付网关，支持钱包直结算、签名回调和 REST API。',
-    url: 'https://pay.chuyi.uk/',
-    tags: ['工具', '在线'],
-  },
-  {
-    name: 'Sub2API · AI 网关',
-    description: '统一路由和管理多个 AI 服务商的请求。',
-    url: 'https://sub2api.chuyi.uk',
-    tags: ['工具', 'AI'],
-  },
-  {
-    name: '商城',
-    description: '浏览和购买站点提供的商品与服务。',
-    url: 'https://shop.chuyi.uk/',
-    tags: ['服务', '在线'],
-  },
-  {
-    name: 'Chrome',
-    description: '通过网页访问自建的 Chrome 浏览器环境。',
-    url: 'https://chrome-1.chuyi.uk/vnc.html?autoconnect=1&resize=scale',
-    tags: ['工具', '在线'],
-  },
-]
+import TOOLS from '@/lib/projects.json'
 
 function WebsiteLogo({ name, href, lazy }: { name: string; href: string; lazy: boolean }) {
   const [failed, setFailed] = useState(false)
@@ -103,12 +21,14 @@ export default function Projects() {
   return (
     <div className="mx-auto max-w-2xl px-6 py-16 sm:py-24">
       <Helmet>
-        <title>Projects · chuyi's blog</title>
+        <title>在线工具与自建项目 · chuyi's blog</title>
+        <meta name="description" content="chuyi 的在线工具与自建项目：GitBook 转 EPUB、2FA 密钥与验证码、账单分析、订阅管理和 USDT 支付网关。" />
+        <link rel="canonical" href="https://blog.chuyi.uk/projects" />
       </Helmet>
 
       <header className="public-page-head">
         <p className="literary-kicker">PROJECTS · 造物</p>
-        <h1>做过的一些小东西</h1>
+        <h1>在线工具与自建项目</h1>
         <p>代码、工具与长期运行的服务。它们来自真实需要，也记录着不同阶段的兴趣。</p>
       </header>
 

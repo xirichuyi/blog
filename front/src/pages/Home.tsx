@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Helmet } from 'react-helmet-async'
 import { Mail, Github, Send, Linkedin } from 'lucide-react'
 import {
   listArticles,
@@ -54,9 +53,6 @@ export default function Home() {
 
   return (
     <div className="mx-auto max-w-2xl px-6 py-16 sm:py-24">
-      <Helmet>
-        <title>chuyi's blog</title>
-      </Helmet>
 
       {/* Intro */}
       <header className="home-intro">

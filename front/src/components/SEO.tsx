@@ -1,3 +1,5 @@
+import siteMeta from '@/lib/site-meta.json'
+import toolGuides from '@/lib/tool-guides.json'
 import { Helmet } from 'react-helmet-async'
 import { useLocation } from 'react-router-dom'
 
@@ -92,17 +94,12 @@ export function SEO({
 }
 
 const STATIC_META: Record<string, { title?: string; description?: string; noIndex?: boolean }> = {
-  '/': {},
-  '/articles': { title: 'Archive', description: 'An archive of technical articles and notes.' },
-  '/projects': { title: 'Projects', description: 'Open-source projects and self-hosted tools.' },
+  ...siteMeta,
+  ...Object.fromEntries(Object.entries(toolGuides).map(([route, guide]) => [route, { title: guide.title, description: guide.description }])),
   '/about': { title: 'About', description: 'About chuyi.' },
   '/guestbook': { title: 'Guestbook', description: 'Notes, suggestions, questions, and links.' },
   '/books': { title: 'Books', description: 'Ebooks, reading progress, and book notes.' },
   '/changelog': { title: 'Changelog', description: 'Product updates and design changes.' },
-  '/tools/gitbook2epub': {
-    title: 'GitBook to EPUB',
-    description: 'Convert a GitBook or bookdown site into an EPUB for offline reading.',
-  },
   '/tools/quant': { title: 'Quant Performance', description: 'A read-only performance snapshot and equity curve.' },
   '/tools/mailbox': {
     title: 'Mail Reader',

@@ -1,0 +1,24 @@
+[Unit]
+Description=Public blog HTML rendering
+After=network.target blog-backend.service
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/blog/backend/tools
+Environment=PYTHONPATH=/opt/blog-seo/vendor
+Environment=SEO_META=/var/www/blog/backend/tools/site-meta.json
+Environment=SEO_BACKEND=http://127.0.0.1:3006
+Environment=SEO_PORT=3007
+ExecStart=/usr/bin/python3 /var/www/blog/backend/tools/public_seo.py
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+MemoryMax=192M
+TasksMax=32
+
+[Install]
+WantedBy=multi-user.target

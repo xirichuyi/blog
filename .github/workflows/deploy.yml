@@ -182,8 +182,10 @@ jobs:
             -e "ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes" \
             dist/assets/ "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/var/www/blog/frontend/dist/assets/"
 
-      - name: Deploy tools (gitbook2epub python scripts)
+      - name: Deploy tools (conversion and public SEO)
         run: |
+          cp front/src/lib/site-meta.json backend/tools/site-meta.json
+          chmod -R a+rX backend/tools
           rsync -az --delete \
             -e "ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes" \
             backend/tools/ "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/var/www/blog/backend/tools/"
@@ -322,6 +324,23 @@ jobs:
               printf "%s" "$admin_session" | \
                 python3 /var/www/blog/backend/scripts/check_upload_path.py multipart
               echo "R2 multipart resume connected ✅"
+            '
+
+      - name: Reload public SEO metadata when installed
+        run: |
+          ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes \
+            "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}" '
+              set -e
+              if systemctl is-active --quiet blog-public-seo; then
+                sudo systemctl restart blog-public-seo
+                for i in $(seq 1 10); do
+                  if curl -fsS http://127.0.0.1:3007/articles | grep -q "<h1>文章归档</h1>"; then
+                    exit 0
+                  fi
+                  sleep 1
+                done
+                exit 1
+              fi
             '
 
       - name: Activate frontend entrypoint

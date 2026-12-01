@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Helmet } from 'react-helmet-async'
+import ToolGuide from '@/components/ToolGuide'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, BookOpen, Download, Loader2, CheckCircle2, AlertCircle } from 'lucide-react'
 import { gitbook2epub } from '@/services/api'
@@ -43,9 +43,6 @@ export default function Gitbook2Epub() {
 
   return (
     <div className="mx-auto max-w-2xl px-6 py-16 sm:px-8">
-      <Helmet>
-        <title>GitBook → EPUB · chuyi's blog</title>
-      </Helmet>
 
       <Link
         to="/projects"
@@ -58,10 +55,9 @@ export default function Gitbook2Epub() {
         <div className="mb-3 inline-flex size-11 items-center justify-center rounded-xl bg-secondary text-foreground">
           <BookOpen className="size-5" />
         </div>
-        <h1 className="text-2xl font-bold tracking-tight">GitBook → EPUB</h1>
+        <h1 className="text-2xl font-bold tracking-tight">GitBook 转 EPUB 在线工具</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Paste the link of an online book (GitBook, bookdown, GitHub Pages docs…) and get a clean
-          EPUB you can read offline.
+          输入公开的 GitBook、bookdown 或静态在线书籍地址，转换并下载 EPUB，方便离线阅读。
         </p>
       </header>
 
@@ -79,11 +75,11 @@ export default function Gitbook2Epub() {
         <Button type="submit" disabled={loading || !url.trim()} className="h-11 shrink-0">
           {loading ? (
             <>
-              <Loader2 className="size-4 animate-spin" /> Converting…
+              <Loader2 className="size-4 animate-spin" /> 转换中…
             </>
           ) : (
             <>
-              <Download className="size-4" /> Convert
+              <Download className="size-4" /> 转换为 EPUB
             </>
           )}
         </Button>
@@ -98,7 +94,7 @@ export default function Gitbook2Epub() {
           disabled={loading}
           className="size-4 accent-foreground"
         />
-        Include images <span className="text-xs text-muted-foreground/70">(slower; large books may time out)</span>
+        包含图片 <span className="text-xs text-muted-foreground/70">（耗时更长，大型书籍可能超时）</span>
       </label>
 
       {/* Status line */}
@@ -128,6 +124,7 @@ export default function Gitbook2Epub() {
         </p>
         <p>The link must be a public http/https address. Private and internal addresses are rejected.</p>
       </div>
+      <ToolGuide route="/tools/gitbook2epub" />
     </div>
   )
 }
