@@ -48,9 +48,9 @@ def enrich(shell,path):
     if path in ['/','/articles']:
         posts=public_posts()
         if path=='/':
-            about=api('/about');body=f'<h1>{esc(about.get("title") or "chuyi")}</h1><p>{esc(about.get("content") or "")}</p><h2>最近文章</h2>'+post_list(posts[:10])+'<p><a href="/articles">浏览全部技术文章与笔记</a></p><p><a href="/projects">在线工具与自建项目</a>：<a href="/tools/gitbook2epub">GitBook 转 EPUB</a> · <a href="/tools/2fa">2FA 验证码与二维码密钥提取</a></p>'
+            about=api('/about');body=f'<h1>{esc(about.get("title") or "chuyi")}</h1><p>{esc(about.get("content") or "")}</p><h2>最近文章</h2>'+post_list(posts[:10])+'<p><a href="/articles">浏览全部文章</a></p><p><a href="/projects">项目</a></p>'
         else:body='<h1>文章归档</h1><p>按时间浏览技术文章与个人笔记。</p>'+post_list(posts)
-        title=esc(META[path]['title']+" · chuyi's blog");desc=esc(META[path]['description'])
+        title=esc(META[path]['title']+("" if path=='/' else " · chuyi's blog"));desc=esc(META[path]['description'])
         shell=re.sub(r'<title[^>]*>.*?</title>',lambda m:f'<title data-rh="true">{title}</title>',shell,flags=re.S)
         for key,value in [('description',desc),('og:title',title),('og:description',desc),('twitter:title',title),('twitter:description',desc)]:
             shell=re.sub(r'(<meta\b[^>]*(?:name|property)="'+re.escape(key)+r'"[^>]*content=")[^"]*(")',lambda m:m[1]+value+m[2],shell)

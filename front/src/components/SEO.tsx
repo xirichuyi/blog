@@ -38,7 +38,7 @@ export function SEO({
   tags = [],
 }: SEOProps) {
   const canonical = absoluteUrl(path)
-  const fullTitle = title === SITE_NAME ? title : `${title} · ${SITE_NAME}`
+  const fullTitle = path === '/' || title === SITE_NAME ? title : `${title} · ${SITE_NAME}`
   const absoluteImage = image ? absoluteUrl(image) : undefined
   const jsonLd =
     type === 'article'

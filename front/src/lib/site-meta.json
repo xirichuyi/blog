@@ -1,5 +1,14 @@
 {
-  "/": {"title": "技术笔记、开发实践与在线工具", "description": "chuyi 的个人博客，记录编程开发、服务器运维、AI 工具实践与个人思考。阅读技术文章，使用 GitBook 转 EPUB、2FA 验证码和微信账单分析工具。"},
-  "/articles": {"title": "技术文章归档与开发笔记", "description": "浏览 chuyi 的技术文章与个人笔记，按分类和标签查找编程开发、服务器运维、AI 工具实践等内容。"},
-  "/projects": {"title": "在线工具与自建项目", "description": "chuyi 的在线工具与自建项目：GitBook 转 EPUB、2FA 密钥与验证码、微信账单分析、订阅管理和 USDT 支付网关。"}
+  "/": {
+    "title": "jamie",
+    "description": "jamie 的个人博客，记录技术、生活与思考。"
+  },
+  "/articles": {
+    "title": "文章归档",
+    "description": "博客文章与个人笔记。"
+  },
+  "/projects": {
+    "title": "在线工具与自建项目",
+    "description": "chuyi 的在线工具与自建项目：GitBook 转 EPUB、2FA 密钥与验证码、微信账单分析、订阅管理和 USDT 支付网关。"
+  }
 }
