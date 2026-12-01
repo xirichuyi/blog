@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { motion, useMotionValue, useReducedMotion, useSpring, useTransform, type MotionValue } from 'framer-motion'
+import { m, useMotionValue, useReducedMotion, useSpring, useTransform, type MotionValue } from 'framer-motion'
 import { Home, FileText, Wrench, Moon, Sun, BookOpen, MessageCircle, type LucideIcon } from 'lucide-react'
 import { useTheme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
@@ -43,7 +43,7 @@ function DockItem({
   const scale = useTransform(width, [BASE, MAX], [1, MAX / BASE])
 
   return (
-    <motion.button
+    <m.button
       ref={ref}
       type="button"
       style={{ width, height: BASE }}
@@ -57,7 +57,7 @@ function DockItem({
         {label}
       </span>
       {/* icon tile — fixed box, scaled via transform from the bottom */}
-      <motion.span
+      <m.span
         style={{ width: BASE, height: BASE, scale, transformOrigin: 'bottom center' }}
         className={cn(
           'grid place-items-center rounded-full border border-border/70 transition-colors group-focus-visible/item:ring-2 group-focus-visible/item:ring-foreground/20 group-focus-visible/item:ring-offset-2 group-focus-visible/item:ring-offset-background [&>svg]:size-[40%]',
@@ -67,7 +67,7 @@ function DockItem({
         )}
       >
         <Icon />
-      </motion.span>
+      </m.span>
       {/* active dot */}
       <span
         className={cn(
@@ -75,7 +75,7 @@ function DockItem({
           active ? 'opacity-100' : 'opacity-0'
         )}
       />
-    </motion.button>
+    </m.button>
   )
 }
 
@@ -90,7 +90,7 @@ export function Dock() {
 
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex justify-center px-4">
-      <motion.div
+      <m.div
         data-dock-bar
         onMouseMove={(event) => !reduceMotion && mouseX.set(event.clientX)}
         onMouseLeave={() => mouseX.set(Infinity)}
@@ -108,7 +108,7 @@ export function Dock() {
           label={theme === 'dark' ? 'Light' : 'Dark'}
           onClick={toggle}
         />
-      </motion.div>
+      </m.div>
     </div>
   )
 }

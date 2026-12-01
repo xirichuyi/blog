@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Helmet } from 'react-helmet-async'
-import { Loader2 } from 'lucide-react'
 import { getAbout, type About as AboutData } from '@/services/api'
 import { Markdown } from '@/components/Markdown'
+import { PageLoading } from '@/components/PageLoading'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 
 export default function About() {
@@ -19,11 +19,7 @@ export default function About() {
     return <div className="container py-24 text-center text-sm text-destructive">Failed to load: {error}</div>
   }
   if (!data) {
-    return (
-      <div className="container flex items-center justify-center gap-2 py-24 text-muted-foreground">
-        <Loader2 className="size-5 animate-spin" /> Loading…
-      </div>
-    )
+    return <PageLoading />
   }
 
   return (

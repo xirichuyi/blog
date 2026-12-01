@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..700&family=Fira+Code:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@400;600;700&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -30,14 +28,6 @@
     --input: 140 9% 84%;
     --ring: 151 18% 31%;
     --radius: 0.625rem;
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
   }
 
   [data-theme='dark'] {
@@ -60,14 +50,6 @@
     --border: 148 8% 18%;
     --input: 148 8% 20%;
     --ring: 139 17% 70%;
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
   }
 }
 
@@ -312,7 +294,6 @@
   content: none;
 }
 
-/* Flat shared highlight; timing follows cai.im's homepage list. */
 .hover-list-indicator {
   position: absolute;
   top: 0;
@@ -369,9 +350,8 @@
   }
 }
 
-/* Article reading system — "Mineral Paper", selected design direction 01. */
+/* Article reading palette. */
 .article-page {
-  --paper: #f7f8f5;
   --paper-raised: #fbfcfa;
   --graphite: #20231f;
   --graphite-soft: #555b56;
@@ -413,8 +393,7 @@
 }
 
 @supports (animation-timeline: view()) {
-  .article-reveal,
-  .markdown-body > * {
+  .article-reveal {
     --article-reveal-range: 4rem;
     --article-reveal-progress: 1;
     --article-translate-amount: 10px;
@@ -439,8 +418,7 @@
 
 @media (min-width: 48rem) {
   @supports (animation-timeline: view()) {
-    .article-reveal,
-    .markdown-body > * {
+    .article-reveal {
       --article-reveal-range: 8rem;
       --article-translate-amount: 12px;
       --article-scale-amount: 0.98;
@@ -449,7 +427,6 @@
 }
 
 [data-theme='dark'] .article-page {
-  --paper: #111411;
   --paper-raised: #171b18;
   --graphite: #edf0ec;
   --graphite-soft: #aeb7b0;
@@ -789,8 +766,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .article-enter,
-  .article-reveal,
-  .markdown-body > * {
+  .article-reveal {
     animation: none !important;
     filter: none !important;
     opacity: 1 !important;
@@ -862,161 +838,6 @@
 
 .markdown-body > :first-child {
   margin-top: 0;
-}
-
-/* The admin editor uses the same reading typography on the editable
-   ProseMirror canvas, so authors never have to switch to a preview mode. */
-.wysiwyg-editor > .ProseMirror {
-  min-height: 30rem;
-  caret-color: var(--sage-deep);
-  outline: none;
-  animation: none;
-  filter: none;
-  opacity: 1;
-  transform: none;
-}
-
-.wysiwyg-editor > .ProseMirror > :first-child {
-  margin-top: 0;
-}
-
-.wysiwyg-editor > .ProseMirror p.is-editor-empty:first-child::before {
-  content: attr(data-placeholder);
-  height: 0;
-  float: left;
-  color: color-mix(in srgb, var(--graphite-soft) 55%, transparent);
-  pointer-events: none;
-}
-
-.wysiwyg-editor > .ProseMirror :where(code):not(pre code) {
-  border: 1px solid var(--hairline);
-  border-radius: 0.35rem;
-  background: var(--mist);
-  padding: 0.13em 0.38em;
-  color: var(--sage-deep);
-  font-family: var(--font-code);
-  font-size: 0.82em;
-  font-weight: 500;
-}
-
-.wysiwyg-editor > .ProseMirror :where(code):not(pre code)::before,
-.wysiwyg-editor > .ProseMirror :where(code):not(pre code)::after {
-  content: none;
-}
-
-.wysiwyg-editor > .ProseMirror pre {
-  overflow-x: auto;
-  margin: 2rem 0 2.35rem;
-  border: 1px solid var(--hairline);
-  border-radius: 0.65rem;
-  background: var(--mist);
-  padding: 1.25rem 1.35rem 1.4rem;
-  color: var(--graphite);
-  font-family: var(--font-code);
-  font-size: 0.82rem;
-  line-height: 1.75;
-}
-
-.wysiwyg-editor > .ProseMirror pre code {
-  border: 0;
-  background: transparent;
-  padding: 0;
-  color: inherit;
-  font: inherit;
-}
-
-.wysiwyg-editor > .ProseMirror img {
-  display: block;
-  width: auto;
-  max-width: 100%;
-  height: auto;
-  margin: 2.7rem 0 2.8rem;
-  border: 1px solid var(--hairline);
-  border-radius: 0.35rem;
-  background: var(--mist);
-  cursor: grab;
-}
-
-.wysiwyg-editor > .ProseMirror img.ProseMirror-selectednode {
-  outline: 3px solid color-mix(in srgb, var(--sage) 65%, transparent);
-  outline-offset: 4px;
-}
-
-.wysiwyg-editor > .ProseMirror .editor-gallery {
-  position: relative;
-  display: flex;
-  width: min(90vw, 72rem);
-  gap: 0.75rem;
-  overflow-x: auto;
-  margin: 2.7rem 0 2.8rem calc((100% - min(90vw, 72rem)) / 2);
-  padding: 0 0 1.8rem;
-  cursor: grab;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-}
-
-.wysiwyg-editor > .ProseMirror .editor-gallery::-webkit-scrollbar {
-  display: none;
-}
-
-.wysiwyg-editor > .ProseMirror .editor-gallery.ProseMirror-selectednode {
-  outline: 2px solid color-mix(in srgb, var(--sage) 58%, transparent);
-  outline-offset: 4px;
-}
-
-.wysiwyg-editor > .ProseMirror .editor-gallery-item {
-  width: max-content;
-  min-width: 0;
-  flex: none;
-  margin: 0;
-  scroll-snap-align: center;
-}
-
-.wysiwyg-editor > .ProseMirror .editor-gallery img {
-  width: auto;
-  max-width: none;
-  height: clamp(14rem, 28vw, 20rem);
-  margin: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  object-fit: contain;
-}
-
-.wysiwyg-editor > .ProseMirror .editor-gallery figcaption {
-  overflow: hidden;
-  margin-top: 0.45rem;
-  color: var(--graphite-soft);
-  font-size: 0.66rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.wysiwyg-editor > .ProseMirror .editor-gallery-hint {
-  position: absolute;
-  bottom: 0.45rem;
-  left: 50%;
-  color: var(--sage-deep);
-  font-size: 0.63rem;
-  letter-spacing: 0.06em;
-  transform: translateX(-50%);
-  white-space: nowrap;
-}
-
-.wysiwyg-editor > .ProseMirror video {
-  display: block;
-  width: auto;
-  max-width: 100%;
-  max-height: 70vh;
-  margin: 2.7rem auto 2.8rem;
-  border: 1px solid var(--hairline);
-  border-radius: 0.5rem;
-  background: #000;
-}
-
-.wysiwyg-editor > .ProseMirror video.ProseMirror-selectednode {
-  outline: 3px solid color-mix(in srgb, var(--sage) 65%, transparent);
-  outline-offset: 4px;
 }
 
 .markdown-body :where(p) {
@@ -1767,8 +1588,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .article-reveal,
-  .markdown-body > * {
+  .article-reveal {
     animation: none;
     filter: none;
     opacity: 1;

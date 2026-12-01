@@ -1,6 +1,6 @@
 import { type PointerEvent } from 'react'
 import {
-  motion,
+  m,
   useMotionValue,
   useReducedMotion,
   useScroll,
@@ -87,14 +87,14 @@ export function MagneticBackButton({ onClick }: MagneticBackButtonProps) {
         className="article-magnetic-back"
         aria-label="Go back"
       >
-        <motion.span
+        <m.span
           className="article-back-parallax"
           style={{ x: reduceMotion ? 0 : magneticX, y: reduceMotion ? 0 : magneticY }}
           aria-hidden="true"
         >
-          <motion.span className="article-magnetic-back-surface" style={{ scale: surfaceScale }}>
+          <m.span className="article-magnetic-back-surface" style={{ scale: surfaceScale }}>
             <span className="article-magnetic-back-feedback">
-              <motion.img
+              <m.img
                 src={AVATAR_URL}
                 alt=""
                 className="article-magnetic-back-avatar"
@@ -102,15 +102,15 @@ export function MagneticBackButton({ onClick }: MagneticBackButtonProps) {
                 height="44"
                 style={{ opacity: avatarOpacity }}
               />
-              <motion.span
+              <m.span
                 className="article-magnetic-back-arrow"
                 style={{ opacity: arrowOpacity, scale: arrowScale }}
               >
                 <ArrowLeft />
-              </motion.span>
+              </m.span>
             </span>
-          </motion.span>
-        </motion.span>
+          </m.span>
+        </m.span>
       </button>
     </span>
   )

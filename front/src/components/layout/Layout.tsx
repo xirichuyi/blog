@@ -1,23 +1,28 @@
 import { Outlet } from 'react-router-dom'
+import { LazyMotion } from 'framer-motion'
 import { Dock } from '@/components/Dock'
 import { RouteSEO } from '@/components/SEO'
 
+const loadMotionFeatures = () => import('@/lib/motion-features').then((module) => module.default)
+
 export function Layout() {
   return (
-    <div className="public-shell min-h-dvh pb-28">
-      <div className="public-ambience" aria-hidden="true">
-        <span className="public-ambience-sage" />
-        <span className="public-ambience-amber" />
-      </div>
-      <RouteSEO />
+    <LazyMotion features={loadMotionFeatures} strict>
+      <div className="public-shell min-h-dvh pb-28">
+        <div className="public-ambience" aria-hidden="true">
+          <span className="public-ambience-sage" />
+          <span className="public-ambience-amber" />
+        </div>
+        <RouteSEO />
 
-      <main className="public-content">
-        <Outlet />
-      </main>
+        <main className="public-content">
+          <Outlet />
+        </main>
 
-      <div className="site-chrome transition-opacity">
-        <Dock />
+        <div className="site-chrome transition-opacity">
+          <Dock />
+        </div>
       </div>
-    </div>
+    </LazyMotion>
   )
 }

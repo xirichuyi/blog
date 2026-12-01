@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from '@/lib/utils'
 
-/** A single flat highlight follows the active row, as on cai.im. */
+/** A single flat highlight follows the active row. */
 export function HoverSurface({ children, className, label }: { children: ReactNode; className?: string; label?: string }) {
   const listRef = useRef<HTMLDivElement>(null)
   const indicatorRef = useRef<HTMLDivElement>(null)
@@ -13,9 +13,6 @@ export function HoverSurface({ children, className, label }: { children: ReactNo
     const list = listRef.current
     const indicator = indicatorRef.current
     if (!list || !indicator) return
-
-    indicator.style.opacity = '0'
-    setPreview(null)
 
     let active: HTMLElement | null = null
     let hovered: HTMLElement | null = null
@@ -129,8 +126,26 @@ export function HoverSurface({ children, className, label }: { children: ReactNo
         setPreview((previous) => previous && (previous.left !== next.left || previous.top !== next.top) ? { ...previous, ...next } : previous)
       }
     })
+    const observeRows = () => list.querySelectorAll('.hover-list-item').forEach((row) => observer.observe(row))
     observer.observe(list)
-    list.querySelectorAll('.hover-list-item').forEach((row) => observer.observe(row))
+    observeRows()
+    // Rows can be added or removed (e.g. archive filters) without remounting the surface.
+    const rowsObserver = new MutationObserver(() => {
+      observeRows()
+      for (const row of [active, hovered, focused, previewRow]) {
+        if (row && !list.contains(row)) {
+          hovered = hovered === row ? null : hovered
+          focused = focused === row ? null : focused
+          if (active === row) {
+            cancelHide()
+            hidePreview()
+            indicator.style.opacity = '0'
+            active = null
+          }
+        }
+      }
+    })
+    rowsObserver.observe(list, { childList: true, subtree: true })
     list.addEventListener('pointerover', onPointerOver)
     list.addEventListener('pointerout', onPointerOut)
     list.addEventListener('focusin', onFocusIn)
@@ -139,12 +154,13 @@ export function HoverSurface({ children, className, label }: { children: ReactNo
       cancelHide()
       previewRequest++
       observer.disconnect()
+      rowsObserver.disconnect()
       list.removeEventListener('pointerover', onPointerOver)
       list.removeEventListener('pointerout', onPointerOut)
       list.removeEventListener('focusin', onFocusIn)
       list.removeEventListener('focusout', onFocusOut)
     }
-  }, [children])
+  }, [])
 
   return (
     <div ref={listRef} className={cn("hover-list relative isolate", className)} aria-label={label}>

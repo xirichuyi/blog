@@ -42,7 +42,6 @@ export default function Home() {
     getHealth().then(setHealth).catch(() => {})
   }, [])
 
-  const recent = useMemo(() => (arts ?? []).slice(0, 10), [arts])
   const bioParas = useMemo(
     () =>
       (about?.content || '')
@@ -127,10 +126,10 @@ export default function Home() {
               <Skeleton key={i} className="h-10 w-full" />
             ))}
           </div>
-        ) : recent.length === 0 ? (
+        ) : arts.length === 0 ? (
           <p className="py-6 text-sm text-muted-foreground">No posts yet.</p>
         ) : (
-          <HoverList articles={recent} />
+          <HoverList articles={arts} />
         )}
       </section>
 
