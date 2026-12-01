@@ -112,7 +112,7 @@ export default function ArticleDetail() {
     setHeadings(nodes.map((h) => ({ id: h.id, text: h.textContent || '', level: h.tagName === 'H2' ? 2 : 3 })))
   }, [article])
 
-  const activeId = useArticleScroll(
+  const { activeId, lockTo } = useArticleScroll(
     { contentRef, progressRef, tocRef, tocProgressRef },
     // Re-measure when the body or the TOC (hidden in focus mode) is remounted.
     `${article?.id}:${article?.unlocked}:${headings.length}:${showToc}`,
@@ -121,6 +121,12 @@ export default function ArticleDetail() {
   useCoverLightbox(coverRef, article?.coverImage)
   useReadingScrollDirection(id)
   useAdjacentArticleKeys(adjacent)
+
+  // Summaries scan the whole body; keep them out of the per-section re-renders.
+  const description = useMemo(() => {
+    if (!article) return ''
+    return article.locked ? '这篇文章已加密，输入访问密码后可阅读。' : stripMarkdown(article.content, 150)
+  }, [article])
 
   const readMinutes = useMemo(() => {
     if (!article) return 1
@@ -134,6 +140,9 @@ export default function ArticleDetail() {
     // scroll-padding to heading scroll-margin and can leave the prior
     // section selected after a TOC click.
     if (el) {
+      // Hold the highlight on the destination so the sections passed on the
+      // way do not each take it while the page glides there.
+      if (!reduceMotion) lockTo(headingId)
       window.scrollTo({
         top: window.scrollY + el.getBoundingClientRect().top - (ACTIVE_HEADING_OFFSET - 8),
         behavior: reduceMotion ? 'auto' : 'smooth',
@@ -196,7 +205,7 @@ export default function ArticleDetail() {
       </div>
       <SEO
         title={article.title}
-        description={article.locked ? '这篇文章已加密，输入访问密码后可阅读。' : stripMarkdown(article.content, 150)}
+        description={description}
         path={`/article/${article.id}`}
         image={article.coverImage}
         type="article"

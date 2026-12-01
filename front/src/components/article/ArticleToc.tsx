@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useReducedMotion } from 'framer-motion'
 import { cn } from '@/lib/utils'
 
@@ -10,11 +10,6 @@ export interface ArticleHeading {
 
 const HOVER_INTENT_MS = 110
 const TEXT_HIGHLIGHT_DELAY_MS = 340
-
-function findEntry(toc: HTMLElement | null, headingId: string) {
-  return Array.from(toc?.querySelectorAll<HTMLElement>('.article-toc-entry') ?? [])
-    .find((entry) => entry.dataset.headingId === headingId)
-}
 
 /** Desktop table of contents with a sliding highlight and a per-section progress rail. */
 export function ArticleToc({
@@ -48,55 +43,92 @@ export function ArticleToc({
     return () => window.clearTimeout(timer)
   }, [hoveredId, reduceMotion])
 
-  useEffect(() => {
-    const toc = tocRef.current
+  // Entry boxes, read once per resize. Highlighting only changes colour, so a
+  // section change can place the pill and reveal the entry without forcing a
+  // synchronous layout right after React has updated the classes.
+  const geometryRef = useRef(new Map<string, { left: number; top: number; width: number; height: number }>())
+  const viewportRef = useRef({ listTop: 0, scrollTop: 0, clientHeight: 0, scrollHeight: 0 })
+  const targetIdRef = useRef('')
+  targetIdRef.current = hoveredId || activeId
+
+  const placePill = useCallback(() => {
     const pill = pillRef.current
-    const target = findEntry(toc, hoveredId || activeId)
-    if (!toc || !pill) return
-    if (!target) {
+    if (!pill) return
+    const box = geometryRef.current.get(targetIdRef.current)
+    if (!box) {
       pill.style.opacity = '0'
       return
     }
-
-    const updatePill = () => {
-      // The first placement must not slide in from the corner.
-      if (!pillReadyRef.current) pill.style.transition = 'none'
-      pill.style.opacity = '1'
-      // Position by transform so the move is composited rather than laid out.
-      pill.style.transform = `translate3d(${target.offsetLeft}px, ${target.offsetTop}px, 0)`
-      pill.style.height = `${target.offsetHeight}px`
-      pill.style.width = `${target.offsetWidth}px`
-      if (!pillReadyRef.current) {
-        void pill.offsetHeight
-        pill.style.transition = ''
-        pillReadyRef.current = true
-      }
+    // The first placement must not slide in from the corner.
+    if (!pillReadyRef.current) pill.style.transition = 'none'
+    pill.style.opacity = '1'
+    // Position by transform so the move is composited rather than laid out.
+    pill.style.transform = `translate3d(${box.left}px, ${box.top}px, 0)`
+    pill.style.height = `${box.height}px`
+    pill.style.width = `${box.width}px`
+    if (!pillReadyRef.current) {
+      void pill.offsetHeight
+      pill.style.transition = ''
+      pillReadyRef.current = true
     }
+  }, [])
 
-    updatePill()
-    const resizeObserver = new ResizeObserver(updatePill)
+  useEffect(() => {
+    const toc = tocRef.current
+    const viewport = toc?.parentElement
+    if (!toc || !viewport) return
+    const onViewportScroll = () => { viewportRef.current.scrollTop = viewport.scrollTop }
+    const measure = () => {
+      viewportRef.current = {
+        listTop: toc.offsetTop,
+        scrollTop: viewport.scrollTop,
+        clientHeight: viewport.clientHeight,
+        scrollHeight: viewport.scrollHeight,
+      }
+      const geometry = new Map<string, { left: number; top: number; width: number; height: number }>()
+      toc.querySelectorAll<HTMLElement>('.article-toc-entry').forEach((entry) => {
+        const headingId = entry.dataset.headingId
+        if (headingId) geometry.set(headingId, { left: entry.offsetLeft, top: entry.offsetTop, width: entry.offsetWidth, height: entry.offsetHeight })
+      })
+      geometryRef.current = geometry
+      placePill()
+    }
+    measure()
+    const resizeObserver = new ResizeObserver(measure)
     resizeObserver.observe(toc)
-    return () => resizeObserver.disconnect()
-  }, [activeId, hoveredId, tocRef])
+    resizeObserver.observe(viewport)
+    viewport.addEventListener('scroll', onViewportScroll, { passive: true })
+    return () => {
+      resizeObserver.disconnect()
+      viewport.removeEventListener('scroll', onViewportScroll)
+    }
+  }, [headings, placePill, tocRef])
 
   // Reveal only entries outside the viewport. Animating the scroll container
   // towards its centre while the pill also animates moves two coordinate
   // systems at once, making the highlight reverse direction near the edges.
+  // Uses cached geometry, so a section change reads no layout.
   useEffect(() => {
     const toc = tocRef.current
     const viewport = toc?.parentElement
     if (!toc || !viewport || toc.matches(':hover')) return
-    const active = findEntry(toc, activeId)
-    if (!active) return
-    const top = toc.offsetTop + active.offsetTop
-    const bottom = top + active.offsetHeight
+    const box = geometryRef.current.get(activeId)
+    if (!box) return
+    const { listTop, scrollTop, clientHeight, scrollHeight } = viewportRef.current
+    const top = listTop + box.top
+    const bottom = top + box.height
     const margin = 4
-    let next = viewport.scrollTop
+    let next = scrollTop
     if (top < next + margin) next = top - margin
-    else if (bottom > next + viewport.clientHeight - margin) next = bottom - viewport.clientHeight + margin
-    next = Math.max(0, Math.min(viewport.scrollHeight - viewport.clientHeight, next))
-    if (Math.abs(next - viewport.scrollTop) > 1) viewport.scrollTo({ top: next, behavior: 'instant' })
+    else if (bottom > next + clientHeight - margin) next = bottom - clientHeight + margin
+    next = Math.max(0, Math.min(scrollHeight - clientHeight, next))
+    if (Math.abs(next - scrollTop) > 1) {
+      viewport.scrollTo({ top: next, behavior: 'instant' })
+      viewportRef.current.scrollTop = next
+    }
   }, [activeId, tocRef])
+
+  useEffect(placePill, [activeId, hoveredId, placePill])
 
   const preview = (headingId: string) => {
     window.clearTimeout(hoverTimerRef.current)
