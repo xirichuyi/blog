@@ -19,7 +19,7 @@ function isReadable(file: BookFile): boolean {
 function initialReaderTheme(): ReaderTheme {
   const saved = readPreference('book-reader-theme')
   if (saved === 'night' || saved === 'paper') return saved
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'paper'
+  return 'paper'
 }
 
 const DEFAULT_READER_FONT_SIZE = 100
@@ -128,23 +128,6 @@ export default function BookReader() {
   const [toolbarHost, setToolbarHost] = useState<HTMLDivElement | null>(null)
 
   useReaderAppearance(theme)
-
-  useEffect(() => {
-    const systemTheme = window.matchMedia('(prefers-color-scheme: dark)')
-    const syncSystemTheme = () => {
-      const saved = readPreference('book-reader-theme')
-      if (saved !== 'paper' && saved !== 'night') setTheme(systemTheme.matches ? 'night' : 'paper')
-    }
-    syncSystemTheme()
-    systemTheme.addEventListener('change', syncSystemTheme)
-    window.addEventListener('pageshow', syncSystemTheme)
-    document.addEventListener('visibilitychange', syncSystemTheme)
-    return () => {
-      systemTheme.removeEventListener('change', syncSystemTheme)
-      window.removeEventListener('pageshow', syncSystemTheme)
-      document.removeEventListener('visibilitychange', syncSystemTheme)
-    }
-  }, [])
 
   useEffect(() => {
     listBooks().then(setBooks).catch((loadError) => setError((loadError as Error).message))

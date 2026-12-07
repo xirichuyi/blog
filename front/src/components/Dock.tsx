@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { m, useMotionValue, useReducedMotion, useSpring, useTransform, type MotionValue } from 'framer-motion'
-import { Monitor, Home, FileText, Wrench, Moon, Sun, BookOpen, MessageCircle, type LucideIcon } from 'lucide-react'
+import { Home, FileText, Wrench, Moon, Sun, BookOpen, MessageCircle, type LucideIcon } from 'lucide-react'
 import { useTheme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 
@@ -21,15 +21,15 @@ function DockItem({
   mouseX,
   icon: Icon,
   label,
+  showTooltip = true,
   active,
-  pressed,
   onClick,
 }: {
   mouseX: MotionValue<number>
   icon: LucideIcon
   label: string
+  showTooltip?: boolean
   active?: boolean
-  pressed?: boolean
   onClick: () => void
 }) {
   const ref = useRef<HTMLButtonElement>(null)
@@ -51,14 +51,13 @@ function DockItem({
       style={{ width, height: BASE }}
       onClick={onClick}
       aria-label={label}
-      aria-current={active && pressed === undefined ? 'page' : undefined}
-      aria-pressed={pressed}
+      aria-current={active ? 'page' : undefined}
       className="group/item relative flex shrink-0 items-end justify-center focus-visible:outline-none"
     >
       {/* tooltip */}
-      <span className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground opacity-0 shadow-md transition-opacity group-hover/item:opacity-100 group-focus-visible/item:opacity-100">
+      {showTooltip && <span className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground opacity-0 shadow-md transition-opacity group-hover/item:opacity-100 group-focus-visible/item:opacity-100">
         {label}
-      </span>
+      </span>}
       {/* icon tile — fixed box, scaled via transform from the bottom */}
       <m.span
         style={{ width: BASE, height: BASE, scale, transformOrigin: 'bottom center' }}
@@ -85,7 +84,7 @@ function DockItem({
 export function Dock() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { theme, preference, toggle, followSystem } = useTheme()
+  const { theme, toggle } = useTheme()
   const reduceMotion = useReducedMotion()
   const mouseX = useMotionValue(Infinity)
 
@@ -108,10 +107,10 @@ export function Dock() {
         <DockItem
           mouseX={mouseX}
           icon={theme === 'dark' ? Sun : Moon}
+          showTooltip={false}
           label={theme === 'dark' ? '切换为浅色' : '切换为深色'}
           onClick={toggle}
         />
-        <DockItem mouseX={mouseX} icon={Monitor} label="跟随系统主题" pressed={preference === 'system'} active={preference === 'system'} onClick={followSystem} />
       </m.div>
     </div>
   )

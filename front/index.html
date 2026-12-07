@@ -14,15 +14,15 @@
       // Apply the saved route appearance before React/lazy page styles load.
       // Keep the palette aligned with document-theme.ts and index.css.
       (() => {
-        let preference = 'system';
-        try { preference = localStorage.getItem('theme-preference') || 'system'; } catch {}
-        const dark = preference === 'dark' || (preference !== 'light' && preference !== 'dark' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        let preference = 'light';
+        try { preference = localStorage.getItem('theme-preference') || 'light'; } catch {}
+        const dark = preference === 'dark';
         const root = document.documentElement;
         root.dataset.theme = dark ? 'dark' : 'light';
         let reader = null;
         if (/^\/books\/[^/]+\/read\/?$/.test(location.pathname)) {
           try { reader = localStorage.getItem('book-reader-theme'); } catch {}
-          if (reader !== 'night' && reader !== 'paper') reader = matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'paper';
+          if (reader !== 'night' && reader !== 'paper') reader = 'paper';
           root.dataset.readerTheme = reader;
         }
         const surfaceDark = reader ? reader === 'night' : dark;

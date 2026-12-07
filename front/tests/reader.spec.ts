@@ -138,17 +138,16 @@ test('long EPUB reads only nearby chapters, restores progress immediately and re
   expect(requested.length).toBeLessThan(10)
 })
 
-test('reader follows system appearance and restores the blog document on exit', async ({ page }) => {
+test('reader defaults to paper regardless of system and restores the blog on exit', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' })
   await mock(page, { data: empty(), writes: 0 })
   await open(page)
   for (const selector of ['html', 'body', '.book-reader-page']) {
-    await expect(page.locator(selector)).toHaveCSS('background-color', 'rgb(25, 28, 25)')
-    await expect(page.locator(selector)).toHaveCSS('color-scheme', 'dark')
+    await expect(page.locator(selector)).toHaveCSS('background-color', 'rgb(251, 250, 246)')
+    await expect(page.locator(selector)).toHaveCSS('color-scheme', 'light')
   }
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#191c19')
   await page.emulateMedia({ colorScheme: 'light' })
-  await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(251, 250, 246)')
+  await page.emulateMedia({ colorScheme: 'dark' })
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#fbfaf6')
   await menu(page)
   await page.getByRole('button', { name: 'Reading preferences', exact: true }).tap()
