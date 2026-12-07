@@ -729,21 +729,73 @@ for (const reader of ['paper', 'night'] as const) {
     const pending = new Promise<void>(resolve => { release = resolve })
     await page.route('**/src/main.tsx', async route => { await pending; await route.continue() })
     const color = reader === 'paper' ? 'rgb(251, 250, 246)' : 'rgb(25, 28, 25)'
+    const scheme = reader === 'paper' ? 'light' : 'dark'
     try {
       await page.goto('/books/1/read?file=7', { waitUntil: 'commit' })
       await expect(page.locator('html')).toHaveAttribute('data-reader-theme', reader)
+      await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute('content', scheme)
       for (const selector of ['html', 'body', '#pwa-top-surface']) {
         await expect(page.locator(selector)).toHaveCSS('background-color', color)
       }
     } finally { release() }
     await expect(page.locator('iframe:visible').first()).toBeVisible()
     await expect(page.locator('.book-reader-page')).toHaveCSS('background-color', color)
+    await page.evaluate(() => {
+      const meta = document.querySelector('meta[name="theme-color"]')
+      if (meta) meta.setAttribute('data-initial-node', '1')
+    })
     await menu(page)
     await page.getByRole('button', { name: 'Reading preferences', exact: true }).tap()
     await page.getByRole('button', { name: reader === 'paper' ? '深色' : '浅色', exact: true }).tap()
     const nextColor = reader === 'paper' ? 'rgb(25, 28, 25)' : 'rgb(251, 250, 246)'
+    const nextHex = reader === 'paper' ? '#191c19' : '#fbfaf6'
+    const nextScheme = reader === 'paper' ? 'dark' : 'light'
+    await expect(page.locator('meta[name="theme-color"]')).toHaveCount(1)
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', nextHex)
+    await expect(page.locator('meta[name="theme-color"]')).not.toHaveAttribute('data-initial-node', '1')
+    await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute('content', nextScheme)
     for (const selector of ['html', 'body', '#pwa-top-surface', '.book-reader-page']) {
       await expect(page.locator(selector)).toHaveCSS('background-color', nextColor)
     }
+    await expect(page.locator('iframe:visible').first().contentFrame().locator('body')).toHaveCSS('background-color', nextColor)
   })
 }
+
+test('switching reader from night to paper while blog is dark replaces PWA status bar metadata and restores dark on exit', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem('dark-reader-seeded')) {
+      localStorage.setItem('theme-preference', 'dark')
+      localStorage.setItem('book-reader-theme', 'night')
+      sessionStorage.setItem('dark-reader-seeded', 'true')
+    }
+  })
+  await mock(page, { data: empty(), writes: 0 })
+  await page.goto('/books')
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#101412')
+  await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute('content', 'dark')
+  await page.locator('a.library-book').first().tap()
+  await expect(page.locator('.reader-state')).toHaveCount(0)
+  await expect(page.locator('iframe:visible').first()).toBeVisible()
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#191c19')
+  await page.evaluate(() => {
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('data-before-switch', '1')
+  })
+  await menu(page)
+  await page.getByRole('button', { name: 'Reading preferences', exact: true }).tap()
+  await page.getByRole('button', { name: '浅色', exact: true }).tap()
+  await expect(page.locator('meta[name="theme-color"]')).toHaveCount(1)
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#fbfaf6')
+  await expect(page.locator('meta[name="theme-color"]')).not.toHaveAttribute('data-before-switch', '1')
+  await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute('content', 'light')
+  for (const selector of ['html', 'body', '#pwa-top-surface', '.book-reader-page']) {
+    await expect(page.locator(selector)).toHaveCSS('background-color', 'rgb(251, 250, 246)')
+  }
+  await expect(page.locator('iframe:visible').first().contentFrame().locator('body')).toHaveCSS('background-color', 'rgb(251, 250, 246)')
+  await page.getByRole('button', { name: '返回书架', exact: true }).tap()
+  await expect(page).toHaveURL(/\/books$/)
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#101412')
+  await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute('content', 'dark')
+  for (const selector of ['html', 'body', '#pwa-top-surface']) {
+    await expect(page.locator(selector)).toHaveCSS('background-color', 'rgb(16, 20, 18)')
+  }
+})

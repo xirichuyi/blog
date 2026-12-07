@@ -26,10 +26,12 @@
           root.dataset.readerTheme = reader;
         }
         const surfaceDark = reader ? reader === 'night' : dark;
+        const scheme = surfaceDark ? 'dark' : 'light';
         const color = reader ? (surfaceDark ? '#191c19' : '#fbfaf6') : (dark ? '#101412' : '#faf8f5');
-        root.style.colorScheme = surfaceDark ? 'dark' : 'light';
+        root.style.colorScheme = scheme;
         root.style.backgroundColor = color;
         root.style.setProperty('--document-background', color);
+        document.querySelector('meta[name="color-scheme"]').content = scheme;
         document.querySelector('meta[name="theme-color"]').content = color;
       })();
     </script>
@@ -37,9 +39,12 @@
       html body { background-color: var(--document-background, #faf8f5); }
       #pwa-top-surface { display: none; background-color: var(--document-background, #faf8f5); }
       @media (display-mode: standalone) {
+        /* Cover WebKit's 4px–6px top fixed-container color-sampling band
+           while staying above the reader's 10px+ toolbar inset. */
         #pwa-top-surface { display: block; position: fixed; top: 0; left: 0; right: 0;
-          height: 1px; z-index: 2147483647; pointer-events: none;
+          height: 8px; z-index: 60; pointer-events: none;
           background-color: var(--document-background, #faf8f5); }
+        html[data-reader-theme] #pwa-top-surface { z-index: 90; }
       }
     </style>
     <link rel="preconnect" href="https://fonts.googleapis.com" />

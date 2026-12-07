@@ -1,7 +1,7 @@
 import { createPortal } from 'react-dom'
 import { groupNoteMarkers, visibleRangeAnchor, visibleRangeRects, noteMarkerPoint, type NoteMarker } from '@/lib/reader-annotations'
 import { ReaderLoading } from './ReaderLoading'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, List, X } from 'lucide-react'
 import type { Book as EpubBook, Contents, Location, NavItem, Rendition } from 'epubjs'
 import type { RenditionOptions } from 'epubjs/types/rendition'
@@ -380,7 +380,7 @@ export function EpubReader({ toolbarHost, title, cover, bookId, file, flow, font
     }
   }, [bookId, file.id, file.file_url, flow, retry, onTopHoverChange, onToggleUi, session, setSelection, openNotes])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     themeRef.current = theme
     const rendition = renditionRef.current
     if (rendition) applyRenditionAppearance(rendition, theme, fontSizeRef.current, flow)
