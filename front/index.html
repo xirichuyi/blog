@@ -8,16 +8,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <!-- Modern iOS derives the standalone status bar from the page background. -->
+    <!-- Keep the standalone status bar aligned with the initial appearance. -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#faf8f5" />
     <script>
       // Apply the saved blog appearance before React/lazy page styles load.
       // Keep the palette aligned with document-theme.ts and index.css.
       (() => {
-        let dark = false;
-        try { dark = localStorage.getItem('theme') === 'dark'; } catch {}
+        let preference = 'system';
+        try { preference = localStorage.getItem('theme-preference') || 'system'; } catch {}
+        const dark = preference === 'dark' || (preference !== 'light' && preference !== 'dark' && window.matchMedia('(prefers-color-scheme: dark)').matches);
         const root = document.documentElement;
         root.dataset.theme = dark ? 'dark' : 'light';
+        document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content = dark ? 'black' : 'default';
         root.style.colorScheme = dark ? 'dark' : 'light';
         root.style.backgroundColor = dark ? '#101412' : '#faf8f5';
         document.querySelector('meta[name="theme-color"]').content = dark ? '#101412' : '#faf8f5';

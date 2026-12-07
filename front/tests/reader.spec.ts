@@ -167,7 +167,7 @@ test('reader follows system appearance and restores the blog document on exit', 
 })
 
 test('saved blog dark mode colors the document before the app loads and survives a reader round trip', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('theme', 'dark'))
+  await page.addInitScript(() => localStorage.setItem('theme-preference', 'dark'))
   await mock(page, { data: empty(), writes: 0 })
   // Hold the app entrypoint to exercise the installed app's launch background.
   let release!: () => void
@@ -177,13 +177,14 @@ test('saved blog dark mode colors the document before the app loads and survives
     await page.goto('/books', { waitUntil: 'commit' })
     await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(16, 20, 18)')
     await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#101412')
-    await expect(page.locator('meta[name="apple-mobile-web-app-status-bar-style"]')).toHaveCount(0)
+    await expect(page.locator('meta[name="apple-mobile-web-app-status-bar-style"]')).toHaveAttribute('content', 'black')
   } finally { release() }
-  await expect(page.getByRole('button', { name: 'Light', exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Light', exact: true }).tap()
+  await expect(page.getByRole('button', { name: '主题：深色；切换为跟随系统', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: '主题：深色；切换为跟随系统', exact: true }).tap()
   await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(250, 248, 245)')
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#faf8f5')
-  await page.getByRole('button', { name: 'Dark', exact: true }).tap()
+  await page.getByRole('button', { name: '主题：跟随系统；切换为浅色', exact: true }).tap()
+  await page.getByRole('button', { name: '主题：浅色；切换为深色', exact: true }).tap()
   await page.locator('a.library-book').first().tap()
   await expect(page.locator('.reader-state')).toHaveCount(0)
   await expect(page.locator('iframe:visible').first()).toBeVisible()

@@ -9,4 +9,6 @@ export function syncDocumentTheme() {
   root.style.colorScheme = dark ? 'dark' : 'light'
   const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
   if (meta) meta.content = color
+  const statusBar = document.querySelector<HTMLMetaElement>('meta[name="apple-mobile-web-app-status-bar-style"]')
+  if (statusBar) statusBar.content = dark ? 'black' : 'default'
 }

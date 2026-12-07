@@ -3,30 +3,49 @@ import { createContext, useContext, useLayoutEffect, useState, type ReactNode } 
 import { syncDocumentTheme } from '@/lib/document-theme'
 
 type Theme = 'light' | 'dark'
+type Preference = Theme | 'system'
+const preferenceKey = 'theme-preference'
 
-const ThemeContext = createContext<{ theme: Theme; toggle: () => void }>({
-  theme: 'light',
-  toggle: () => {},
+const ThemeContext = createContext<{ theme: Theme; preference: Preference; toggle: () => void }>({
+  theme: 'light', preference: 'system', toggle: () => {},
 })
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>(() => {
-    const saved = readPreference('theme')
-    // A warm paper surface is the default; explicit user choice still wins.
-    return saved === 'dark' ? 'dark' : 'light'
+  // The old `theme` key was written automatically, so it cannot distinguish a
+  // deliberate override from the old hard-coded light default. Start in auto.
+  const [preference, setPreference] = useState<Preference>(() => {
+    const saved = readPreference(preferenceKey)
+    return saved === 'light' || saved === 'dark' ? saved : 'system'
   })
+  const [systemDark, setSystemDark] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches)
+  const theme: Theme = preference === 'system' ? (systemDark ? 'dark' : 'light') : preference
+
+  useLayoutEffect(() => {
+    const media = window.matchMedia('(prefers-color-scheme: dark)')
+    const sync = () => setSystemDark(media.matches)
+    sync()
+    media.addEventListener('change', sync)
+    window.addEventListener('pageshow', sync)
+    document.addEventListener('visibilitychange', sync)
+    return () => {
+      media.removeEventListener('change', sync)
+      window.removeEventListener('pageshow', sync)
+      document.removeEventListener('visibilitychange', sync)
+    }
+  }, [])
 
   useLayoutEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
     syncDocumentTheme()
-    writePreference('theme', theme)
   }, [theme])
 
-  return (
-    <ThemeContext.Provider value={{ theme, toggle: () => setTheme((t) => (t === 'light' ? 'dark' : 'light')) }}>
-      {children}
-    </ThemeContext.Provider>
-  )
+  const toggle = () => {
+    const next = preference === 'system' ? 'light' : preference === 'light' ? 'dark' : 'system'
+    writePreference(preferenceKey, next)
+    setPreference(next)
+  }
+
+  return <ThemeContext.Provider value={{ theme, preference, toggle }}>{children}</ThemeContext.Provider>
 }
 
 // eslint-disable-next-line react-refresh/only-export-components

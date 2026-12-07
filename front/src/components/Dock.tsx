@@ -82,7 +82,7 @@ function DockItem({
 export function Dock() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { theme, toggle } = useTheme()
+  const { theme, preference, toggle } = useTheme()
   const reduceMotion = useReducedMotion()
   const mouseX = useMotionValue(Infinity)
 
@@ -105,7 +105,7 @@ export function Dock() {
         <DockItem
           mouseX={mouseX}
           icon={theme === 'dark' ? Sun : Moon}
-          label={theme === 'dark' ? 'Light' : 'Dark'}
+          label={preference === 'system' ? '主题：跟随系统；切换为浅色' : preference === 'light' ? '主题：浅色；切换为深色' : '主题：深色；切换为跟随系统'}
           onClick={toggle}
         />
       </m.div>
