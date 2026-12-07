@@ -172,6 +172,27 @@ jobs:
           chmod 600 ~/.ssh/id_ed25519
           ssh-keyscan -H "${{ secrets.SSH_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null
 
+      - name: Prepare frontend deployment permissions
+        run: |
+          ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes \
+            "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}" 'bash -se' <<'REMOTE'
+          set -euo pipefail
+          frontend_dir=/var/www/blog/frontend/dist
+          deploy_user=$(id -un)
+          deploy_group=$(id -gn)
+          # Only generated frontend files belong to the deployment account.
+          # Repair ownership left by root maintenance without touching backend
+          # data, secrets, or backups. Retain old hashed assets for cached pages.
+          test ! -L "$frontend_dir"
+          test ! -L "$frontend_dir/assets"
+          sudo -n install -d -m 755 "$frontend_dir" "$frontend_dir/assets"
+          sudo -n chown -hR "$deploy_user:$deploy_group" "$frontend_dir"
+          sudo -n find "$frontend_dir" -type d -exec chmod u+rwx,go+rx {} +
+          sudo -n find "$frontend_dir" -type f -exec chmod u+rw,go+r {} +
+          test -w "$frontend_dir"
+          test -w "$frontend_dir/assets"
+          REMOTE
+
       - name: Deploy frontend assets
         run: |
           chmod -R a+rX dist
