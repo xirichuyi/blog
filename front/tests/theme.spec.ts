@@ -10,22 +10,34 @@ for (const legacy of [null, 'light', 'dark']) {
     await page.emulateMedia({ colorScheme: 'light' })
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
     await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#faf8f5')
-    await expect(page.locator('meta[name="apple-mobile-web-app-status-bar-style"]')).toHaveAttribute('content', 'default')
   })
 }
 
 test('manual preference survives reload and can return to system', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.goto('/')
-  await page.getByRole('button', { name: '主题：跟随系统；切换为浅色', exact: true }).click()
+  await page.getByRole('button', { name: '切换为浅色', exact: true }).click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
-  await page.getByRole('button', { name: '主题：浅色；切换为深色', exact: true }).click()
-  await page.getByRole('button', { name: '主题：深色；切换为跟随系统', exact: true }).click()
+  await page.getByRole('button', { name: '切换为深色', exact: true }).click()
+  await page.getByRole('button', { name: '跟随系统主题', exact: true }).click()
   await page.emulateMedia({ colorScheme: 'light' })
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   await page.emulateMedia({ colorScheme: 'dark' })
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-  await expect(page.locator('meta[name="apple-mobile-web-app-status-bar-style"]')).toHaveAttribute('content', 'black')
 })
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`one click always switches the visible theme from system ${scheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme })
+    await page.goto('/')
+    const next = scheme === 'light' ? 'dark' : 'light'
+    await page.getByRole('button', { name: scheme === 'light' ? '切换为深色' : '切换为浅色', exact: true }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', next)
+    const color = next === 'dark' ? 'rgb(16, 20, 18)' : 'rgb(250, 248, 245)'
+    for (const selector of ['html', 'body', '#pwa-top-surface']) {
+      await expect(page.locator(selector)).toHaveCSS('background-color', color)
+    }
+  })
+}

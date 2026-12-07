@@ -135,8 +135,15 @@ export default function BookReader() {
       const saved = readPreference('book-reader-theme')
       if (saved !== 'paper' && saved !== 'night') setTheme(systemTheme.matches ? 'night' : 'paper')
     }
+    syncSystemTheme()
     systemTheme.addEventListener('change', syncSystemTheme)
-    return () => systemTheme.removeEventListener('change', syncSystemTheme)
+    window.addEventListener('pageshow', syncSystemTheme)
+    document.addEventListener('visibilitychange', syncSystemTheme)
+    return () => {
+      systemTheme.removeEventListener('change', syncSystemTheme)
+      window.removeEventListener('pageshow', syncSystemTheme)
+      document.removeEventListener('visibilitychange', syncSystemTheme)
+    }
   }, [])
 
   useEffect(() => {

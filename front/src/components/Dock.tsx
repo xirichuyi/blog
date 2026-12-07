@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { m, useMotionValue, useReducedMotion, useSpring, useTransform, type MotionValue } from 'framer-motion'
-import { Home, FileText, Wrench, Moon, Sun, BookOpen, MessageCircle, type LucideIcon } from 'lucide-react'
+import { Monitor, Home, FileText, Wrench, Moon, Sun, BookOpen, MessageCircle, type LucideIcon } from 'lucide-react'
 import { useTheme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 
@@ -22,12 +22,14 @@ function DockItem({
   icon: Icon,
   label,
   active,
+  pressed,
   onClick,
 }: {
   mouseX: MotionValue<number>
   icon: LucideIcon
   label: string
   active?: boolean
+  pressed?: boolean
   onClick: () => void
 }) {
   const ref = useRef<HTMLButtonElement>(null)
@@ -49,7 +51,8 @@ function DockItem({
       style={{ width, height: BASE }}
       onClick={onClick}
       aria-label={label}
-      aria-current={active ? 'page' : undefined}
+      aria-current={active && pressed === undefined ? 'page' : undefined}
+      aria-pressed={pressed}
       className="group/item relative flex shrink-0 items-end justify-center focus-visible:outline-none"
     >
       {/* tooltip */}
@@ -82,7 +85,7 @@ function DockItem({
 export function Dock() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { theme, preference, toggle } = useTheme()
+  const { theme, preference, toggle, followSystem } = useTheme()
   const reduceMotion = useReducedMotion()
   const mouseX = useMotionValue(Infinity)
 
@@ -105,9 +108,10 @@ export function Dock() {
         <DockItem
           mouseX={mouseX}
           icon={theme === 'dark' ? Sun : Moon}
-          label={preference === 'system' ? '主题：跟随系统；切换为浅色' : preference === 'light' ? '主题：浅色；切换为深色' : '主题：深色；切换为跟随系统'}
+          label={theme === 'dark' ? '切换为浅色' : '切换为深色'}
           onClick={toggle}
         />
+        <DockItem mouseX={mouseX} icon={Monitor} label="跟随系统主题" pressed={preference === 'system'} active={preference === 'system'} onClick={followSystem} />
       </m.div>
     </div>
   )

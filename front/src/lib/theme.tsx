@@ -6,8 +6,8 @@ type Theme = 'light' | 'dark'
 type Preference = Theme | 'system'
 const preferenceKey = 'theme-preference'
 
-const ThemeContext = createContext<{ theme: Theme; preference: Preference; toggle: () => void }>({
-  theme: 'light', preference: 'system', toggle: () => {},
+const ThemeContext = createContext<{ theme: Theme; preference: Preference; toggle: () => void; followSystem: () => void }>({
+  theme: 'light', preference: 'system', toggle: () => {}, followSystem: () => {},
 })
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
@@ -40,12 +40,18 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [theme])
 
   const toggle = () => {
-    const next = preference === 'system' ? 'light' : preference === 'light' ? 'dark' : 'system'
+    const next = theme === 'dark' ? 'light' : 'dark'
     writePreference(preferenceKey, next)
     setPreference(next)
   }
 
-  return <ThemeContext.Provider value={{ theme, preference, toggle }}>{children}</ThemeContext.Provider>
+  const followSystem = () => {
+    writePreference(preferenceKey, 'system')
+    setSystemDark(window.matchMedia('(prefers-color-scheme: dark)').matches)
+    setPreference('system')
+  }
+
+  return <ThemeContext.Provider value={{ theme, preference, toggle, followSystem }}>{children}</ThemeContext.Provider>
 }
 
 // eslint-disable-next-line react-refresh/only-export-components
