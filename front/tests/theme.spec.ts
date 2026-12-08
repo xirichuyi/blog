@@ -25,8 +25,8 @@ for (const saved of [null, 'system', 'light', 'dark']) {
     const hex = next === 'dark' ? '#101412' : '#faf8f5'
     await expect(page.locator('meta[name="theme-color"]')).toHaveCount(1)
     await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', hex)
-    await expect(page.locator('meta[name="theme-color"]')).not.toHaveAttribute('data-before-toggle', '1')
-    await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute('content', next)
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('data-before-toggle', '1')
+    await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute('content', 'light dark')
     for (const selector of ['html', 'body', '#pwa-top-surface']) {
       await expect(page.locator(selector)).toHaveCSS('background-color', color)
     }
