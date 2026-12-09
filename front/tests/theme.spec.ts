@@ -12,10 +12,6 @@ for (const saved of [null, 'system', 'light', 'dark']) {
     await page.goto('/')
     const initial = saved === 'dark' ? 'dark' : 'light'
     await expect(page.locator('html')).toHaveAttribute('data-theme', initial)
-    await expect(page.locator('html')).toHaveAttribute('data-surface', initial)
-    await expect(page.locator('meta[name="viewport"]')).toHaveAttribute('content', /viewport-fit=cover/)
-    await expect(page.locator('meta[name="apple-mobile-web-app-status-bar-style"]')).toHaveAttribute('content', 'black-translucent')
-    await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/manifest.webmanifest')
     await expect(page.getByRole('button', { name: '跟随系统主题', exact: true })).toHaveCount(0)
     await page.emulateMedia({ colorScheme: 'light' })
     await page.emulateMedia({ colorScheme: 'dark' })
@@ -27,7 +23,6 @@ for (const saved of [null, 'system', 'light', 'dark']) {
     const next = initial === 'dark' ? 'light' : 'dark'
     const color = next === 'dark' ? 'rgb(16, 20, 18)' : 'rgb(250, 248, 245)'
     const hex = next === 'dark' ? '#101412' : '#faf8f5'
-    await expect(page.locator('html')).toHaveAttribute('data-surface', next)
     await expect(page.locator('meta[name="theme-color"]')).toHaveCount(1)
     await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', hex)
     await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('data-before-toggle', '1')

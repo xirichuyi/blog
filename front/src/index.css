@@ -59,10 +59,6 @@
   position: relative;
   isolation: isolate;
   overflow: clip;
-  padding-top: env(safe-area-inset-top, 0px);
-  padding-right: env(safe-area-inset-right, 0px);
-  padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px));
-  padding-left: env(safe-area-inset-left, 0px);
   background:
     linear-gradient(180deg, hsl(var(--background) / 0.3), hsl(var(--background)) 28rem),
     hsl(var(--background));
@@ -446,7 +442,7 @@
 
 .article-back-dock {
   position: fixed;
-  top: calc(clamp(4.5rem, 10vh, 7rem) + env(safe-area-inset-top, 0px));
+  top: clamp(4.5rem, 10vh, 7rem);
   z-index: 40;
   transition: left 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease, transform 220ms ease;
 }

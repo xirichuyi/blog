@@ -6,7 +6,6 @@ export function syncDocumentTheme() {
   const dark = reader ? reader === 'night' : root.getAttribute('data-theme') === 'dark'
   const color = reader ? (dark ? '#191c19' : '#fbfaf6') : (dark ? '#101412' : '#faf8f5')
   const scheme = dark ? 'dark' : 'light'
-  root.dataset.surface = scheme
   root.style.setProperty('--document-background', color)
   root.style.backgroundColor = color
   root.style.colorScheme = scheme

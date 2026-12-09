@@ -216,8 +216,8 @@ export default function ArticleDetail() {
       />
       <div
         ref={progressRef}
-        className="article-progress fixed inset-x-0 z-[70] h-0.5 origin-left transition-transform duration-150"
-        style={{ top: 'env(safe-area-inset-top, 0px)', transform: 'scaleX(0)' }}
+        className="article-progress fixed inset-x-0 top-0 z-[70] h-0.5 origin-left transition-transform duration-150"
+        style={{ transform: 'scaleX(0)' }}
         aria-hidden="true"
       />
 

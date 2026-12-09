@@ -91,10 +91,7 @@ export function Dock() {
   const isActive = (to: string) => (to === '/' ? location.pathname === '/' : location.pathname.startsWith(to))
 
   return (
-    <div
-      className="pointer-events-none fixed inset-x-0 z-50 flex justify-center px-4"
-      style={{ bottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))' }}
-    >
+    <div className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex justify-center px-4">
       <m.div
         data-dock-bar
         onMouseMove={(event) => !reduceMotion && mouseX.set(event.clientX)}
