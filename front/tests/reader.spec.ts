@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import path from 'node:path'
 import { readFile } from 'node:fs/promises'
 import JSZip from 'jszip'
-import type { ReaderData } from '../src/lib/reader-state'
+import type { ReaderData } from '../src/lib/books/reader-state'
 
 const empty = (): ReaderData => ({ revision: 0, progress: null, entries: [], review: '', rating: null })
 const account = { email: 'reader@example.com', name: 'Reader' }
@@ -399,7 +399,7 @@ test('failed cloud read defers guest import until account progress is known', as
   await mock(page, server, 'pdf')
   await page.goto('/')
   const result = await page.evaluate(async () => {
-    const modulePath = '/src/lib/reader-state.ts'
+    const modulePath = '/src/lib/books/reader-state.ts'
     const { ReaderSession } = await import(modulePath)
     sessionStorage.setItem('reader-login:1:7', JSON.stringify({
       at: Date.now(), data: { revision: 0, progress: { kind: 'pdf', page: 1, pages: 3 }, entries: [], review: '', rating: null },

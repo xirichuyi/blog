@@ -22,7 +22,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Toaster } from '@/components/ui/sonner'
-import { useAdminAuth } from '@/lib/admin-auth'
+import { useAdminAuth } from '@/providers/admin-auth'
 import { cn } from '@/lib/utils'
 import './AdminLayout.css'
 

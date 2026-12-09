@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom'
-import { groupNoteMarkers, visibleRangeRects, noteMarkerPoint, type NoteMarker } from '@/lib/reader-annotations'
+import { groupNoteMarkers, visibleRangeRects, noteMarkerPoint, type NoteMarker } from '@/lib/books/reader-annotations'
 import type { TextLayer } from 'pdfjs-dist'
 import { ReaderLoading } from './ReaderLoading'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -8,8 +8,8 @@ import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from 'pdfjs
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import { Button } from '@/components/ui/button'
 import { DrawerTabs, NotesList, ParagraphNotes, useReaderWorkspace, type DrawerTab, type NoteListItem } from './ReaderWorkspace'
-import { bindReaderSelection } from '@/lib/reader-selection'
-import { bindReaderGestures, bindReaderKeyboard } from '@/lib/reader-gestures'
+import { bindReaderSelection } from '@/lib/books/reader-selection'
+import { bindReaderGestures, bindReaderKeyboard } from '@/lib/books/reader-gestures'
 import { bookFileContentUrl, type BookFile } from '@/services/api'
 
 interface PdfReaderProps {

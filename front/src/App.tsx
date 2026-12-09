@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react'
 import { Navigate, Routes, Route } from 'react-router-dom'
 import { Layout } from '@/components/layout/Layout'
 import { ProtectedRoute } from '@/components/admin/ProtectedRoute'
-import { AdminAuthProvider } from '@/lib/admin-auth'
+import { AdminAuthProvider } from '@/providers/admin-auth'
 
 const Home = lazy(() => import('@/pages/Home'))
 const Articles = lazy(() => import('@/pages/Articles'))

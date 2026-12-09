@@ -7,8 +7,8 @@ import { ReaderWorkspace, ReaderAccount } from '@/components/books/ReaderWorkspa
 import { PdfReader } from '@/components/books/PdfReader'
 import { SEO } from '@/components/SEO'
 import { Button } from '@/components/ui/button'
-import { isReaderHoverDevice } from '@/lib/reader-gestures'
-import { useReaderAppearance } from '@/lib/reader-appearance'
+import { isReaderHoverDevice } from '@/lib/books/reader-gestures'
+import { useReaderAppearance } from '@/lib/books/reader-appearance'
 import { imageUrl, listBooks, type Book, type BookFile } from '@/services/api'
 import './BookReader.css'
 

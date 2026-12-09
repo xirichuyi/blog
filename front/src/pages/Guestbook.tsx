@@ -1,4 +1,4 @@
-import { GiscusComments } from '@/components/GiscusComments'
+import { GiscusComments } from '@/components/giscus/GiscusComments'
 import { SEO } from '@/components/SEO'
 
 export default function Guestbook() {

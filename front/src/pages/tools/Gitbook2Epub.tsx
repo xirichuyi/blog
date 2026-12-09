@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import ToolGuide from '@/components/ToolGuide'
+import ToolGuide from '@/components/tools/ToolGuide'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, BookOpen, Download, Loader2, CheckCircle2, AlertCircle } from 'lucide-react'
 import { gitbook2epub } from '@/services/api'

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import ToolGuide from '@/components/ToolGuide'
+import ToolGuide from '@/components/tools/ToolGuide'
 import { Link } from 'react-router-dom'
 import { AlertCircle, ArrowLeft, Check, Copy, ImageUp, KeyRound, Loader2, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'

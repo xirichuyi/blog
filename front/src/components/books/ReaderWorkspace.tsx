@@ -1,9 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Check, CloudOff, Copy, Highlighter, MessageCircle, PenLine, Trash2, UserRound, X } from 'lucide-react'
-import { ReaderSession, type ReaderEntry, type ReaderSnapshot, type NoteRect } from '@/lib/reader-state'
-import type { ReaderProgress } from '@/lib/book-progress'
-import type { NoteAnchor, NoteMarker } from '@/lib/reader-annotations'
-import { clearReaderSelection, type ReaderRange } from '@/lib/reader-selection'
+import { ReaderSession, type ReaderEntry, type ReaderSnapshot, type NoteRect } from '@/lib/books/reader-state'
+import type { ReaderProgress } from '@/lib/books/book-progress'
+import type { NoteAnchor, NoteMarker } from '@/lib/books/reader-annotations'
+import { clearReaderSelection, type ReaderRange } from '@/lib/books/reader-selection'
 import { googleLoginUrl } from '@/services/admin'
 import type { BookFile } from '@/services/api'
 

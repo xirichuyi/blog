@@ -43,7 +43,7 @@ import {
   replaceGalleryDirectives,
   type BlogGalleryItem,
 } from '@/lib/blog-gallery'
-import { useTheme } from '@/lib/theme'
+import { useTheme } from '@/providers/theme'
 import { cn } from '@/lib/utils'
 
 const VIDEO_ALT_PREFIX = 'BLOGVIDEO:'

@@ -73,3 +73,19 @@ implementations from drifting apart.
 - `cd front && npm run test:editor` checks source preservation, toolbar history,
   media rendering, asynchronous image insertion, and narrow-screen layout.
   Install Chromium first with `npx playwright install chromium`.
+
+## Frontend layout (`front/src`)
+
+- `pages/` holds route screens: `pages/admin/` for the admin, `pages/tools/` for
+  tools. A page's own stylesheet sits next to it (`Books.css`).
+- `components/ui/` holds shadcn primitives only.
+- Feature components go in `components/<feature>/` (`article`, `books`,
+  `admin`, `layout`, `tools`, `giscus`). Only components shared by several
+  features stay in the `components/` root. A hook used by one feature sits in
+  that feature's folder and is named `useXxx.ts`.
+- `providers/` holds app-wide React context providers and their hooks (theme,
+  site UI, admin auth).
+- `lib/` holds logic without UI; book and reader logic lives in `lib/books/`.
+  Shared data files (`projects.json`, `site-meta.json`, `tool-guides.json`)
+  stay in `lib/` because the build scripts read them from there.
+- `services/` holds API access. All `/api` URLs come from `services/http.ts`.

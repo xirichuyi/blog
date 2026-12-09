@@ -1,6 +1,6 @@
 import { Outlet } from 'react-router-dom'
 import { LazyMotion } from 'framer-motion'
-import { Dock } from '@/components/Dock'
+import { Dock } from '@/components/layout/Dock'
 import { RouteSEO } from '@/components/SEO'
 
 const loadMotionFeatures = () => import('@/lib/motion-features').then((module) => module.default)

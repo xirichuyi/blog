@@ -1,7 +1,7 @@
 import { Helmet } from 'react-helmet-async'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, Mail } from 'lucide-react'
-import MailReader from '@/components/MailReader'
+import MailReader from '@/components/tools/MailReader'
 
 // Dedicated IMAP reader page linked from Projects.
 export default function Mailbox() {

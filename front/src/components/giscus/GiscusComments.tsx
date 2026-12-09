@@ -1,7 +1,7 @@
 import Giscus from '@giscus/react'
-import { useTheme } from '@/lib/theme'
-import lightThemeUrl from './giscus/minimal-light.css?url'
-import darkThemeUrl from './giscus/minimal-dark.css?url'
+import { useTheme } from '@/providers/theme'
+import lightThemeUrl from './minimal-light.css?url'
+import darkThemeUrl from './minimal-dark.css?url'
 import './GiscusComments.css'
 
 interface GiscusCommentsProps {

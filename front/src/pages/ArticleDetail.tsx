@@ -26,9 +26,9 @@ import { PageLoading } from '@/components/PageLoading'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
-import { MagneticBackButton } from '@/components/MagneticBackButton'
-import { GiscusComments } from '@/components/GiscusComments'
-import { ArticleLock } from '@/components/ArticleLock'
+import { MagneticBackButton } from '@/components/article/MagneticBackButton'
+import { GiscusComments } from '@/components/giscus/GiscusComments'
+import { ArticleLock } from '@/components/article/ArticleLock'
 import { ArticleToc, type ArticleHeading } from '@/components/article/ArticleToc'
 import { ACTIVE_HEADING_OFFSET, useArticleScroll } from '@/components/article/useArticleScroll'
 import {
@@ -36,9 +36,9 @@ import {
   useBackDockPosition,
   useCoverLightbox,
   useReadingScrollDirection,
-} from '@/components/article/article-hooks'
+} from '@/components/article/useArticleChrome'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
-import { useSiteUI } from '@/lib/site-ui'
+import { useSiteUI } from '@/providers/site-ui'
 import { cn } from '@/lib/utils'
 
 function isAbort(error: unknown) {

@@ -14,8 +14,8 @@ import './Books.css'
 import { BookCoverImage } from '@/components/books/BookCoverImage'
 import { Button } from '@/components/ui/button'
 import { getAdminSession } from '@/services/admin'
-import { loadBookshelfProgress } from '@/lib/bookshelf-progress'
-import type { ReaderProgress } from '@/lib/book-progress'
+import { loadBookshelfProgress } from '@/lib/books/bookshelf-progress'
+import type { ReaderProgress } from '@/lib/books/book-progress'
 
 type ShelfProgress = Record<number, ReaderProgress | null>
 

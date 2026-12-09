@@ -1,6 +1,6 @@
 import { Navigate, useLocation } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
-import { useAdminAuth } from '@/lib/admin-auth'
+import { useAdminAuth } from '@/providers/admin-auth'
 
 export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const loc = useLocation()

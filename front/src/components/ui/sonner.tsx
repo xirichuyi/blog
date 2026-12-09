@@ -1,5 +1,5 @@
 import { Toaster as Sonner } from 'sonner'
-import { useTheme } from '@/lib/theme'
+import { useTheme } from '@/providers/theme'
 
 type ToasterProps = React.ComponentProps<typeof Sonner>
 
