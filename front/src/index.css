@@ -596,6 +596,119 @@
   background: var(--paper-raised);
 }
 
+/* Password-protected article: a quiet note in the text column, styled like a
+   blockquote, with an underlined field instead of a boxed form. */
+.article-lock {
+  --lock-error: #a8724e;
+  border-radius: 1.25rem;
+  background: var(--mist);
+  padding: 1.9rem 2.1rem 2rem;
+}
+
+[data-theme='dark'] .article-lock {
+  --lock-error: #d3a07f;
+}
+
+.article-lock-kicker {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.article-lock-kicker svg {
+  width: 0.8rem;
+  height: 0.8rem;
+  stroke-width: 2;
+}
+
+.article-lock-note {
+  margin-top: 0.85rem;
+  color: var(--graphite-soft);
+  font-size: 0.95rem;
+  line-height: 1.75;
+}
+
+.article-lock-form {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: 22rem;
+  margin-top: 1.6rem;
+  border-bottom: 1px solid var(--hairline);
+  transition: border-color 180ms ease;
+}
+
+.article-lock-form:focus-within {
+  border-color: var(--sage);
+}
+
+.article-lock-form[data-invalid] {
+  border-color: var(--lock-error);
+}
+
+.article-lock-form input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 0.55rem 0;
+  color: var(--graphite);
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+  outline: none;
+}
+
+.article-lock-form input::placeholder {
+  color: var(--graphite-soft);
+  opacity: 0.6;
+  letter-spacing: 0.02em;
+}
+
+.article-lock-form button {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  margin-bottom: 0.35rem;
+  border: 1px solid color-mix(in srgb, var(--sage) 35%, transparent);
+  border-radius: 999px;
+  color: var(--sage-deep);
+  transition: background-color 180ms ease, color 180ms ease, opacity 180ms ease;
+}
+
+.article-lock-form button:not(:disabled):hover {
+  background: var(--sage-deep);
+  color: var(--paper-raised);
+}
+
+.article-lock-form button:disabled {
+  opacity: 0.4;
+}
+
+.article-lock-form button:focus-visible {
+  outline: 2px solid var(--sage);
+  outline-offset: 2px;
+}
+
+.article-lock-form button svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  stroke-width: 1.75;
+}
+
+.article-lock-error {
+  margin-top: 0.6rem;
+  color: var(--lock-error);
+  font-size: 0.8rem;
+}
+
+@media (max-width: 640px) {
+  .article-lock {
+    padding: 1.6rem 1.4rem 1.7rem;
+  }
+}
+
 .article-chapter-rail {
   position: sticky;
   top: 6rem;
