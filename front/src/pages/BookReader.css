@@ -13,9 +13,9 @@ html[data-reader-theme], .book-reader-page {
   color-scheme: light;
 }
 .book-reader-page {
-  position: relative;
-  width: 100%;
-  height: 100%;
+  position: fixed;
+  z-index: 80;
+  inset: 0;
   overflow: hidden;
   background: var(--reader-paper);
   color: var(--reader-ink);
@@ -56,7 +56,11 @@ html[data-reader-theme] body, html[data-reader-theme] #root {
 .reader-workspace, .book-reader-surface, .epub-reader, .pdf-reader { height: 100%; min-height: 0; }
 .book-reader-surface {
   box-sizing: border-box;
-  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  padding:
+    calc(env(safe-area-inset-top, 0px) + 18px)
+    env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
 }
 .epub-reader, .pdf-reader { position: relative; }
 .reader-toolbar {
