@@ -54,12 +54,15 @@ html[data-reader-theme] body, html[data-reader-theme] #root {
 .book-reader-page button:disabled { opacity: 0.28; }
 .book-reader-page button:focus-visible, .book-reader-page a:focus-visible { outline: 2px solid var(--reader-accent); outline-offset: 3px; }
 .reader-workspace, .book-reader-surface, .epub-reader, .pdf-reader { height: 100%; min-height: 0; }
+/* No bottom padding: the page should run down to the home indicator like it
+   did before viewport-fit=cover. .reader-progress already lifts itself above
+   the indicator with env(safe-area-inset-bottom); padding here too doubled it. */
 .book-reader-surface {
   box-sizing: border-box;
   padding:
     calc(env(safe-area-inset-top, 0px) + 18px)
     env(safe-area-inset-right, 0px)
-    env(safe-area-inset-bottom, 0px)
+    0
     env(safe-area-inset-left, 0px);
 }
 .epub-reader, .pdf-reader { position: relative; }
