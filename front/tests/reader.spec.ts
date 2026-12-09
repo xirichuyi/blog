@@ -800,3 +800,30 @@ test('switching reader from night to paper while blog is dark keeps full-height 
     await expect(page.locator(selector)).toHaveCSS('background-color', 'rgb(16, 20, 18)')
   }
 })
+
+for (const shortBy of [0, 59]) {
+  test(`standalone reader fills the screen when the viewport is ${shortBy}px short`, async ({ page }) => {
+    await page.addInitScript((gap) => {
+      const original = window.matchMedia.bind(window)
+      window.matchMedia = (query: string) => query === '(display-mode: standalone)'
+        ? { ...original(query), matches: true, media: query }
+        : original(query)
+      Object.defineProperty(window.screen, 'height', { get: () => window.innerHeight + gap })
+      Object.defineProperty(window.screen, 'width', { get: () => window.innerWidth })
+    }, shortBy)
+    await mock(page, { data: empty(), writes: 0 })
+    await page.goto('/books')
+    await page.locator('a.library-book').first().tap()
+    await expect(page.locator('.reader-state')).toHaveCount(0)
+    await expect(page.locator('iframe:visible').first()).toBeVisible()
+    const height = await page.evaluate(() => ({
+      reader: document.querySelector('.book-reader-page')!.getBoundingClientRect().height,
+      viewport: window.innerHeight,
+    }))
+    expect(height.reader).toBe(height.viewport + shortBy)
+    await menu(page)
+    await page.getByRole('button', { name: '返回书架', exact: true }).tap()
+    await expect(page).toHaveURL(/\/books$/)
+    expect(await page.evaluate(() => document.documentElement.style.getPropertyValue('--app-viewport-height'))).toBe('')
+  })
+}

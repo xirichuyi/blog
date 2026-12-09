@@ -9,6 +9,7 @@ import { SEO } from '@/components/SEO'
 import { Button } from '@/components/ui/button'
 import { isReaderHoverDevice } from '@/lib/reader-gestures'
 import { useReaderAppearance } from '@/lib/reader-appearance'
+import { useStandaloneViewportHeight } from '@/lib/standalone-viewport'
 import { imageUrl, listBooks, type Book, type BookFile } from '@/services/api'
 import './BookReader.css'
 
@@ -128,6 +129,7 @@ export default function BookReader() {
   const [toolbarHost, setToolbarHost] = useState<HTMLDivElement | null>(null)
 
   useReaderAppearance(theme)
+  useStandaloneViewportHeight()
 
   useEffect(() => {
     listBooks().then(setBooks).catch((loadError) => setError((loadError as Error).message))

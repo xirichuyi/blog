@@ -15,7 +15,12 @@ html[data-reader-theme], .book-reader-page {
 .book-reader-page {
   position: fixed;
   z-index: 80;
-  inset: 0;
+  top: 0;
+  right: 0;
+  left: 0;
+  /* See lib/standalone-viewport.ts: iOS standalone can report a viewport that
+     is shorter than the screen, which left a blank strip at the bottom. */
+  height: var(--app-viewport-height, 100%);
   overflow: hidden;
   background: var(--reader-paper);
   color: var(--reader-ink);
@@ -54,15 +59,16 @@ html[data-reader-theme] body, html[data-reader-theme] #root {
 .book-reader-page button:disabled { opacity: 0.28; }
 .book-reader-page button:focus-visible, .book-reader-page a:focus-visible { outline: 2px solid var(--reader-accent); outline-offset: 3px; }
 .reader-workspace, .book-reader-surface, .epub-reader, .pdf-reader { height: 100%; min-height: 0; }
-/* No bottom padding: the page should run down to the home indicator like it
-   did before viewport-fit=cover. .reader-progress already lifts itself above
-   the indicator with env(safe-area-inset-bottom); padding here too doubled it. */
+/* Keep the content inside the safe area, exactly where it sat before
+   viewport-fit=cover; only the paper colour runs behind the status bar and
+   home indicator. Anything inside it (TOC, navigation errors) must not add
+   the insets again; the toolbar, toast and progress ring sit outside it. */
 .book-reader-surface {
   box-sizing: border-box;
   padding:
     calc(env(safe-area-inset-top, 0px) + 18px)
     env(safe-area-inset-right, 0px)
-    0
+    env(safe-area-inset-bottom, 0px)
     env(safe-area-inset-left, 0px);
 }
 .epub-reader, .pdf-reader { position: relative; }
@@ -142,7 +148,9 @@ html[data-reader-theme] body, html[data-reader-theme] #root {
 .reader-toc li button:hover { background: var(--reader-bg); }
 .reader-toc > p { padding: 12px; color: var(--reader-soft); font-size: 13px; }
 .reader-toc-scrim { position: absolute; inset: 0; z-index: 41; background: rgb(18 25 19 / 5%); }
-.reader-progress { position: absolute; z-index: 20; bottom: 14px; right: max(20px, env(safe-area-inset-right)); display: flex; align-items: center; gap: 6px; color: var(--reader-soft); font-size: 10px; line-height: 18px; font-variant-numeric: tabular-nums; pointer-events: none; }
+/* The ring sits outside .book-reader-surface, so it adds the insets itself;
+   this is the same spot it had before viewport-fit=cover. */
+.reader-progress { position: absolute; z-index: 20; bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); right: calc(env(safe-area-inset-right, 0px) + 20px); display: flex; align-items: center; gap: 6px; color: var(--reader-soft); font-size: 10px; line-height: 18px; font-variant-numeric: tabular-nums; pointer-events: none; }
 .reader-progress > svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.4; transform: rotate(-90deg); }
 .reader-progress circle:first-child { opacity: 0.18; }
 .reader-progress-fill { opacity: 0.65; }
@@ -167,6 +175,7 @@ html[data-reader-theme] body, html[data-reader-theme] #root {
 .reader-zoom { position: relative; }
 .reader-zoom-menu { width: 156px; display: flex; align-items: center; justify-content: space-between; padding: 8px; font-size: 11px; font-variant-numeric: tabular-nums; }
 .reader-zoom-menu button { width: 36px; height: 36px; }
+/* The toast sits outside .book-reader-surface, so it adds the top inset itself. */
 .reader-toast { top: calc(env(safe-area-inset-top, 0px) + 84px); }
 @media (max-width: 840px) { .book-reader-title { display: none; } }
 @media (max-width: 640px) {
