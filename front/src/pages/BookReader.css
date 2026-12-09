@@ -142,7 +142,7 @@ html[data-reader-theme] body, html[data-reader-theme] #root {
 .reader-toc li button:hover { background: var(--reader-bg); }
 .reader-toc > p { padding: 12px; color: var(--reader-soft); font-size: 13px; }
 .reader-toc-scrim { position: absolute; inset: 0; z-index: 41; background: rgb(18 25 19 / 5%); }
-.reader-progress { position: absolute; z-index: 20; bottom: max(14px, env(safe-area-inset-bottom)); right: max(20px, env(safe-area-inset-right)); display: flex; align-items: center; gap: 6px; color: var(--reader-soft); font-size: 10px; line-height: 18px; font-variant-numeric: tabular-nums; pointer-events: none; }
+.reader-progress { position: absolute; z-index: 20; bottom: 14px; right: max(20px, env(safe-area-inset-right)); display: flex; align-items: center; gap: 6px; color: var(--reader-soft); font-size: 10px; line-height: 18px; font-variant-numeric: tabular-nums; pointer-events: none; }
 .reader-progress > svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.4; transform: rotate(-90deg); }
 .reader-progress circle:first-child { opacity: 0.18; }
 .reader-progress-fill { opacity: 0.65; }
