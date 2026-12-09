@@ -5,9 +5,11 @@
     <!-- A transparent circular canvas keeps the favicon from looking like a square tile. -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="https://avatars.githubusercontent.com/u/144898416" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#faf8f5" />
     <script>
@@ -26,8 +28,10 @@
           root.dataset.readerTheme = reader;
         }
         const surfaceDark = reader ? reader === 'night' : dark;
+        const surface = surfaceDark ? 'dark' : 'light';
         const color = reader ? (surfaceDark ? '#191c19' : '#fbfaf6') : (dark ? '#101412' : '#faf8f5');
-        root.style.colorScheme = surfaceDark ? 'dark' : 'light';
+        root.dataset.surface = surface;
+        root.style.colorScheme = surface;
         root.style.backgroundColor = color;
         root.style.setProperty('--document-background', color);
         document.querySelector('meta[name="theme-color"]').content = color;
@@ -37,9 +41,30 @@
       html body { background-color: var(--document-background, #faf8f5); }
       #pwa-top-surface { display: none; background-color: var(--document-background, #faf8f5); }
       @media (display-mode: standalone) {
-        #pwa-top-surface { display: block; position: fixed; top: 0; left: 0; right: 0;
-          height: 1px; z-index: 2147483647; pointer-events: none;
-          background-color: var(--document-background, #faf8f5); }
+        /* Fill the status-bar safe area with the active surface color so dark/light
+           switches immediately tint behind the notch/Dynamic Island. In light mode,
+           add a soft top scrim so iOS black-translucent's white icons stay legible. */
+        #pwa-top-surface {
+          display: block;
+          position: fixed;
+          top: 0;
+          left: 0;
+          right: 0;
+          height: env(safe-area-inset-top, 0px);
+          z-index: 2147483647;
+          pointer-events: none;
+          background-color: var(--document-background, #faf8f5);
+          background-image: none;
+        }
+        html[data-surface="light"] #pwa-top-surface {
+          background-color: var(--document-background, #faf8f5);
+          background-image: linear-gradient(
+            180deg,
+            rgb(16 20 18 / 38%) 0%,
+            rgb(16 20 18 / 20%) 62%,
+            rgb(16 20 18 / 0%) 100%
+          );
+        }
       }
     </style>
     <link rel="preconnect" href="https://fonts.googleapis.com" />

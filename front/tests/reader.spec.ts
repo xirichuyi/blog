@@ -769,10 +769,12 @@ test('switching reader from night to paper while blog is dark keeps full-height 
   await mock(page, { data: empty(), writes: 0 })
   await page.goto('/books')
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#101412')
+  await expect(page.locator('html')).toHaveAttribute('data-surface', 'dark')
   await page.locator('a.library-book').first().tap()
   await expect(page.locator('.reader-state')).toHaveCount(0)
   await expect(page.locator('iframe:visible').first()).toBeVisible()
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#191c19')
+  await expect(page.locator('html')).toHaveAttribute('data-surface', 'dark')
   expect(await page.evaluate(() => document.body.getBoundingClientRect().height)).toBeGreaterThan(200)
   await page.evaluate(() => {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('data-before-switch', '1')
@@ -780,6 +782,7 @@ test('switching reader from night to paper while blog is dark keeps full-height 
   await menu(page)
   await page.getByRole('button', { name: 'Reading preferences', exact: true }).tap()
   await page.getByRole('button', { name: '浅色', exact: true }).tap()
+  await expect(page.locator('html')).toHaveAttribute('data-surface', 'light')
   await expect(page.locator('meta[name="theme-color"]')).toHaveCount(1)
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#fbfaf6')
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('data-before-switch', '1')
@@ -790,6 +793,7 @@ test('switching reader from night to paper while blog is dark keeps full-height 
   await expect(page.locator('iframe:visible').first().contentFrame().locator('body')).toHaveCSS('background-color', 'rgb(251, 250, 246)')
   await page.getByRole('button', { name: '返回书架', exact: true }).tap()
   await expect(page).toHaveURL(/\/books$/)
+  await expect(page.locator('html')).toHaveAttribute('data-surface', 'dark')
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#101412')
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('data-before-switch', '1')
   for (const selector of ['html', 'body', '#pwa-top-surface']) {

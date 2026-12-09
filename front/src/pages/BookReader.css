@@ -33,11 +33,9 @@ html[data-reader-theme="night"], .book-reader-page.reader-theme-night {
   --reader-glass: rgb(30 34 30 / 90%);
   color-scheme: dark;
 }
-/* Keep the default viewport fit: the browser reserves the notch/home-indicator
-   insets, and paints them using this matching document background. Keep html,
-   body and #root filling the viewport in normal flow (rather than collapsing to
-   0px under a fixed overlay) so standalone WebKit updates the status bar on
-   reader theme switches just like on normal blog pages. */
+/* Edge-to-edge viewport-fit=cover lets the reader paper paint all the way
+   behind the iOS status bar and home indicator, while .book-reader-surface
+   keeps text and controls inside the safe area. */
 html[data-reader-theme] {
   height: 100%;
   overflow: hidden;
@@ -56,11 +54,15 @@ html[data-reader-theme] body, html[data-reader-theme] #root {
 .book-reader-page button:disabled { opacity: 0.28; }
 .book-reader-page button:focus-visible, .book-reader-page a:focus-visible { outline: 2px solid var(--reader-accent); outline-offset: 3px; }
 .reader-workspace, .book-reader-surface, .epub-reader, .pdf-reader { height: 100%; min-height: 0; }
+.book-reader-surface {
+  box-sizing: border-box;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
 .epub-reader, .pdf-reader { position: relative; }
 .reader-toolbar {
   position: absolute;
   z-index: 30;
-  top: max(14px, env(safe-area-inset-top));
+  top: calc(env(safe-area-inset-top, 0px) + 14px);
   left: max(12px, env(safe-area-inset-left));
   right: max(12px, env(safe-area-inset-right));
   width: max-content;
@@ -158,9 +160,10 @@ html[data-reader-theme] body, html[data-reader-theme] #root {
 .reader-zoom { position: relative; }
 .reader-zoom-menu { width: 156px; display: flex; align-items: center; justify-content: space-between; padding: 8px; font-size: 11px; font-variant-numeric: tabular-nums; }
 .reader-zoom-menu button { width: 36px; height: 36px; }
+.reader-toast { top: calc(env(safe-area-inset-top, 0px) + 84px); }
 @media (max-width: 840px) { .book-reader-title { display: none; } }
 @media (max-width: 640px) {
-  .reader-toolbar { top: max(10px, env(safe-area-inset-top)); }
+  .reader-toolbar { top: calc(env(safe-area-inset-top, 0px) + 10px); }
   .reader-toc { top: 72px; }
 }
 @media (max-width: 359px) {
