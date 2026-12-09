@@ -596,36 +596,21 @@
   background: var(--paper-raised);
 }
 
-/* Password-protected article: a quiet note in the text column, styled like a
-   blockquote, with an underlined field instead of a boxed form. */
+/* Password-protected article: a single underlined field in the text column. */
 .article-lock {
   --lock-error: #a8724e;
-  border-radius: 1.25rem;
-  background: var(--mist);
-  padding: 1.9rem 2.1rem 2rem;
 }
 
 [data-theme='dark'] .article-lock {
   --lock-error: #d3a07f;
 }
 
-.article-lock-kicker {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.article-lock-kicker svg {
-  width: 0.8rem;
-  height: 0.8rem;
-  stroke-width: 2;
-}
-
-.article-lock-note {
-  margin-top: 0.85rem;
-  color: var(--graphite-soft);
-  font-size: 0.95rem;
-  line-height: 1.75;
+.article-lock-icon {
+  flex-shrink: 0;
+  width: 1rem;
+  height: 1rem;
+  color: var(--sage-deep);
+  stroke-width: 1.75;
 }
 
 .article-lock-form {
@@ -633,7 +618,6 @@
   align-items: center;
   gap: 0.75rem;
   max-width: 22rem;
-  margin-top: 1.6rem;
   border-bottom: 1px solid var(--hairline);
   transition: border-color 180ms ease;
 }
@@ -703,11 +687,6 @@
   font-size: 0.8rem;
 }
 
-@media (max-width: 640px) {
-  .article-lock {
-    padding: 1.6rem 1.4rem 1.7rem;
-  }
-}
 
 .article-chapter-rail {
   position: sticky;

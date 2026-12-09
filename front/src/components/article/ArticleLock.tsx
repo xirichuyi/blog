@@ -27,13 +27,9 @@ export function ArticleLock({ articleId, onUnlocked }: { articleId: string; onUn
   }
 
   return (
-    <section className="article-lock" aria-labelledby="article-lock-title">
-      <p className="article-kicker article-lock-kicker">
-        <Lock aria-hidden="true" />
-        <span id="article-lock-title">Private</span>
-      </p>
-      <p className="article-lock-note">这篇文字只留给知道密码的人，输入后即可继续阅读。</p>
+    <section className="article-lock" aria-label="已加密文章">
       <form onSubmit={submit} className="article-lock-form" data-invalid={error ? '' : undefined}>
+        <Lock className="article-lock-icon" aria-hidden="true" />
         <input
           type="password"
           value={password}
@@ -41,7 +37,7 @@ export function ArticleLock({ articleId, onUnlocked }: { articleId: string; onUn
             setPassword(event.target.value)
             setError('')
           }}
-          placeholder="访问密码"
+          placeholder="密码"
           aria-label="访问密码"
           aria-invalid={Boolean(error)}
           aria-describedby={error ? 'article-lock-error' : undefined}
