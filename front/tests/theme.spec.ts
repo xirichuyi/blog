@@ -34,3 +34,26 @@ for (const saved of [null, 'system', 'light', 'dark']) {
     await expect(page.locator('html')).toHaveAttribute('data-theme', next)
   })
 }
+
+test('toggling the theme briefly adds edge strips so iOS re-samples the status bar colour', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await page.evaluate(() => {
+    const seen: string[] = []
+    ;(window as unknown as { stripsSeen: string[] }).stripsSeen = seen
+    new MutationObserver(records => {
+      for (const record of records) for (const node of record.addedNodes) {
+        if (node instanceof HTMLElement && node.style.position === 'fixed' && node.style.height === '16px') {
+          seen.push(`${node.style.top === '0px' ? 'top' : 'bottom'} ${node.style.backgroundColor}`)
+        }
+      }
+    }).observe(document.body, { childList: true })
+  })
+  await page.getByRole('button', { name: '切换为深色', exact: true }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await expect.poll(() => page.evaluate(() => (window as unknown as { stripsSeen: string[] }).stripsSeen.sort()))
+    .toEqual(['bottom rgb(16, 20, 18)', 'top rgb(16, 20, 18)'])
+  // The strips are removed again, so they never cover the page.
+  await expect.poll(() => page.evaluate(() =>
+    Array.from(document.body.children).filter(el => (el as HTMLElement).style.height === '16px').length)).toBe(0)
+})
