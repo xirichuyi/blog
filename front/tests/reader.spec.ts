@@ -332,15 +332,15 @@ test('PDF page, outline, text notes and offline retry', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: '段落批注' })).toContainText('离线段落笔记')
 })
 
-test('stale tab cannot silently overwrite newer cloud progress', async ({ page }) => {
+test('stale tab automatically adopts the further cloud position when both advance', async ({ page }) => {
   const server: Server = { data: { ...empty(), revision: 1, progress: { kind: 'pdf', page: 1, pages: 3 } }, writes: 0 }
   await mock(page, server, 'pdf')
   await open(page, 'pdf')
   await menu(page)
   server.data = { ...server.data, revision: 8, progress: { kind: 'pdf', page: 3, pages: 3 } }
   await page.getByRole('button', { name: 'Next page' }).tap()
-  await page.getByRole('button', { name: '查看保存问题' }).tap()
-  await page.getByRole('button', { name: '使用另一份记录' }).tap()
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('reader-v2:reader%40example.com:1:7')!).data.revision)).toBe(8)
+  expect(server.writes).toBe(0)
   await menu(page)
   await expect(page.getByLabel('Current page')).toHaveValue('3')
 })
@@ -795,4 +795,80 @@ test('switching reader from night to paper while blog is dark keeps full-height 
   for (const selector of ['html', 'body', '#pwa-top-surface']) {
     await expect(page.locator(selector)).toHaveCSS('background-color', 'rgb(16, 20, 18)')
   }
+})
+
+test('failed write retries without an online event and merges independent device edits', async ({ page }) => {
+  const server: Server = { data: { ...empty(), revision: 1 }, writes: 0 }
+  await mock(page, server, 'pdf')
+  await page.goto('/')
+  await page.evaluate(async () => {
+    const path = '/src/lib/books/reader-state.ts'
+    const { ReaderSession } = await import(path)
+    const reader = new ReaderSession(1, 7, 'pdf')
+    await reader.start()
+    Object.assign(window, { reader })
+  })
+  server.offline = true
+  const status = await page.evaluate(async () => {
+    const { reader } = window as unknown as { reader: import('../src/lib/books/reader-state').ReaderSession }
+    reader.update(data => ({ ...data, review: '手机离线书评' }))
+    await reader.flush()
+    return reader.getSnapshot().status
+  })
+  expect(status).toBe('error')
+  server.data = { ...server.data, revision: 2, rating: 5 }
+  server.offline = false
+  await expect.poll(() => server.data.review).toBe('手机离线书评')
+  expect(server.data.rating).toBe(5)
+  expect(server.writes).toBe(1)
+})
+
+test('concurrent rewinds require a choice and cannot overwrite cloud progress', async ({ page }) => {
+  const server: Server = { data: { ...empty(), revision: 1, progress: { kind: 'pdf', page: 2, pages: 3 } }, writes: 0 }
+  await mock(page, server, 'pdf')
+  await open(page, 'pdf')
+  await menu(page)
+  server.data = { ...server.data, revision: 2, progress: { kind: 'pdf', page: 3, pages: 3 } }
+  await page.getByRole('button', { name: 'Previous page' }).tap()
+  await page.getByRole('button', { name: '查看保存问题' }).tap()
+  await page.getByRole('button', { name: '使用另一份记录' }).tap()
+  await menu(page)
+  await expect(page.getByLabel('Current page')).toHaveValue('3')
+  expect(server.writes).toBe(0)
+})
+
+test('merge preserves independent notes and deletions, but flags edits to the same note', async () => {
+  const { mergeReaderData } = await import('../src/lib/books/reader-merge')
+  const position = { kind: 'epub' as const, cfi: 'epubcfi(/2)', percent: 10 }
+  const entry = { position, id: 'a', quote: '原文', note: '旧笔记', highlight: true }
+  const base = { ...empty(), revision: 1, progress: position, entries: [entry] }
+  const local = { ...base, progress: { ...position, cfi: 'epubcfi(/4)', percent: 20 }, entries: [{ ...entry, id: 'b' }] }
+  const remote = { ...base, revision: 2, progress: { ...position, cfi: 'epubcfi(/6)', percent: 30 }, entries: [entry, { ...entry, id: 'c' }] }
+  const merged = mergeReaderData(base, local, remote)
+  expect(merged?.progress).toEqual(remote.progress)
+  expect(merged?.entries.map(e => e.id).sort()).toEqual(['b', 'c'])
+  const edited = { ...remote, entries: [{ ...entry, note: '电脑' }] }
+  expect(mergeReaderData(base, local, edited)).toBeNull()
+  expect(mergeReaderData(base, { ...local, entries: [{ ...entry, note: '手机' }] }, edited)).toBeNull()
+})
+
+test('older pending cache replays only on its own cloud revision', async ({ page }) => {
+  const server: Server = { data: { ...empty(), revision: 3 }, writes: 0 }
+  await mock(page, server, 'pdf')
+  await page.goto('/')
+  const restore = (revision: number) => page.evaluate(async data => {
+    const path = '/src/lib/books/reader-state.ts'
+    const { ReaderSession } = await import(path)
+    localStorage.setItem('reader-v2:reader%40example.com:1:7', JSON.stringify({ data, dirty: true }))
+    const reader = new ReaderSession(1, 7, 'pdf')
+    await reader.start()
+    await reader.flush()
+    const status = reader.getSnapshot().status
+    reader.dispose()
+    return status
+  }, { ...empty(), revision, review: '旧版未上传' })
+  expect(await restore(2)).toBe('conflict')
+  expect(server.writes).toBe(0)
+  expect(await restore(3)).toBe('saved')
+  expect(server.data.review).toBe('旧版未上传')
 })

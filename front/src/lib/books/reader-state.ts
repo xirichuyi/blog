@@ -1,3 +1,4 @@
+import { mergeReaderData } from './reader-merge'
 import { getAdminSession } from '@/services/admin'
 import { ApiError, apiRequest } from '@/services/http'
 import { loadReaderProgress, type ReaderProgress } from './book-progress'
@@ -52,6 +53,10 @@ export class ReaderSession {
   private dirty = false
   private changed = 0
   private timer: ReturnType<typeof setTimeout> | undefined
+  private base?: ReaderData
+  private retryTimer?: ReturnType<typeof setTimeout>
+  private delay = 2000
+  private starting = false
   private inFlight = false
   private reading = false
   private canSync = false
@@ -71,16 +76,18 @@ export class ReaderSession {
   }
   private persist() {
     try {
-      localStorage.setItem(this.key, JSON.stringify({ data: this.snapshot.data, dirty: this.dirty }))
+      localStorage.setItem(this.key, JSON.stringify({ data: this.snapshot.data, dirty: this.dirty, base: this.dirty ? this.base : undefined }))
       this.storageFailed = false
     } catch {
       this.storageFailed = true
     }
   }
-  private readCache(): { data: ReaderData; dirty: boolean } | null {
+  private readCache(): { data: ReaderData; dirty: boolean; base?: ReaderData } | null {
     try {
       const cached = JSON.parse(localStorage.getItem(this.key) || 'null')
-      return validData(cached?.data) ? { data: cached.data, dirty: cached.dirty === true } : null
+      if (!validData(cached?.data)) return null
+      const base = validData(cached.base) && cached.base.revision === cached.data.revision ? cached.base : undefined
+      return { data: cached.data, dirty: cached.dirty === true, base }
     } catch { return null }
   }
   private async request<T>(init?: RequestInit): Promise<T> {
@@ -95,7 +102,27 @@ export class ReaderSession {
     }
     void this.flush(true)
   }
+  private retry() {
+    if (this.disposed) return
+    clearTimeout(this.retryTimer)
+    this.retryTimer = setTimeout(this.resume, this.delay)
+    this.delay = Math.min(this.delay * 2, 60000)
+  }
+  private syncFailed(error: unknown) {
+    this.canSync = false
+    const auth = error instanceof ApiError && (error.status === 401 || error.status === 403)
+    const warning = this.storageFailed ? '本地存储不可用，请勿关闭页面。' : this.dirty ? '修改已暂存本地。' : ''
+    const message = auth ? '登录已失效或账号已切换，请用原账号重新登录' : '云端同步失败，稍后自动重试'
+    this.publish({ ready: true, status: 'error', message: warning + message })
+    if (!auth) this.retry()
+  }
   async start() {
+    if (this.starting || this.disposed || this.snapshot.ready) return
+    this.starting = true
+    clearTimeout(this.retryTimer)
+    window.addEventListener('online', this.resume)
+    window.addEventListener('focus', this.resume)
+    document.addEventListener('visibilitychange', this.onVisibility)
     try {
       const controller = new AbortController()
       const timeout = setTimeout(() => controller.abort(), 8000)
@@ -110,20 +137,19 @@ export class ReaderSession {
       const legacy = loadReaderProgress(this.bookId, this.fileId)
       const data = cached?.data ?? { ...emptyData(), progress: validPosition(legacy) && legacy.kind === this.format ? legacy : null }
       this.dirty = cached?.dirty ?? false
+      this.base = this.dirty ? cached?.base : cached?.data
       this.publish({ data, account: account?.email ?? null })
       if (account) {
         await this.refresh()
       }
       else this.publish({ ready: true, status: 'local', message: '仅保存在此浏览器；登录后可同步到其他设备' })
       if (this.disposed) return
-      window.addEventListener('online', this.onOnline)
-      window.addEventListener('focus', this.onFocus)
       window.addEventListener('pagehide', this.onHide)
-      document.addEventListener('visibilitychange', this.onVisibility)
       window.addEventListener('storage', this.onStorage)
     } catch {
-      this.publish({ status: 'error', message: '无法确认登录状态，请重试' })
-    }
+      this.publish({ status: 'error', message: '无法确认登录状态，将自动重试' })
+      this.retry()
+    } finally { this.starting = false }
   }
   private importGuestLogin() {
     try {
@@ -143,10 +169,13 @@ export class ReaderSession {
       sessionStorage.removeItem(key)
     } catch { /* The original guest cache remains available if importing fails. */ }
   }
-  private onOnline = () => { void this.refresh() }
-  private onFocus = () => { if (!this.dirty) void this.refresh() }
+  private resume = () => {
+    if (this.disposed || this.snapshot.status === 'conflict') return
+    if (!this.snapshot.ready) void this.start()
+    else void this.refresh()
+  }
   private onHide = () => { void this.flush(true) }
-  private onVisibility = () => { if (document.visibilityState === 'hidden') this.onHide() }
+  private onVisibility = () => { if (document.visibilityState === 'hidden') this.onHide(); else this.resume() }
   private onStorage = (event: StorageEvent) => {
     if (event.key !== this.key) return
     const cached = this.readCache()
@@ -155,6 +184,7 @@ export class ReaderSession {
       this.canSync = false
       this.publish({ status: 'conflict', message: '另一个页面修改了阅读数据。当前修改尚未同步，请选择要保留的版本。' })
     } else {
+      this.base = cached.dirty ? cached.base : cached.data
       this.dirty = cached.dirty
       this.publish({ data: cached.data, generation: this.snapshot.generation + 1 })
       if (this.snapshot.account) void this.refresh()
@@ -169,33 +199,42 @@ export class ReaderSession {
       return
     }
     if (this.inFlight || this.reading || this.disposed) return
+    clearTimeout(this.retryTimer)
     this.reading = true
+    const version = this.changed
     try {
       const remote = await this.request<ReaderData>()
-      if (this.disposed) return
+      if (this.disposed || (this.snapshot.status === 'conflict' && !discardLocal)) return
       if (!validData(remote)) throw new Error('Invalid reader response')
-      if (this.dirty && !discardLocal && remote.revision !== this.snapshot.data.revision) {
-        this.canSync = false
-        this.publish({ ready: true, status: 'conflict', message: '云端已有其他页面或设备保存的新版本。当前修改尚未同步，请选择要保留的版本。' })
-        return
+      const local = this.snapshot.data
+      const discard = discardLocal && version === this.changed
+      const importLegacy = !this.snapshot.ready && remote.revision === 0 && !this.dirty && local.progress
+      let data = remote
+      if (importLegacy) data = { ...remote, progress: local.progress }
+      if (this.dirty && !discard) {
+        // Old dirty caches lack a common ancestor. Only replay them on their own revision.
+        const merged = remote.revision === local.revision ? local
+          : this.base && mergeReaderData(this.base, local, remote)
+        if (!merged) {
+          this.canSync = false
+          this.publish({ ready: true, status: 'conflict', message: '两台设备的修改无法自动合并，请选择要保留的版本。' })
+          return
+        }
+        data = merged
       }
-      const replace = discardLocal || !this.dirty
-      // Import legacy progress only for an account that has never saved this edition.
-      const importLegacy = !this.snapshot.ready && remote.revision === 0 && this.snapshot.data.progress && !this.dirty
+      const moved = this.snapshot.ready && JSON.stringify(data.progress) !== JSON.stringify(local.progress)
+      this.base = remote
       this.canSync = true
-      if (replace && !importLegacy) {
-        const moved = this.snapshot.ready && JSON.stringify(remote.progress) !== JSON.stringify(this.snapshot.data.progress)
-        this.dirty = false
-        this.publish({ data: remote, generation: this.snapshot.generation + (moved || discardLocal ? 1 : 0) })
-      }
-      if (importLegacy) this.dirty = true
+      this.dirty = JSON.stringify(data) !== JSON.stringify(remote)
+      if (!this.dirty) this.delay = 2000
+      this.publish({ data, generation: this.snapshot.generation + (moved || discard ? 1 : 0) })
       this.persist()
       this.publish({ ready: true, status: this.dirty ? 'pending' : 'saved', message: this.dirty ? '等待同步' : '已同步到云端' })
       this.importGuestLogin()
       if (this.dirty) this.schedule()
-    } catch {
-      this.canSync = false
-      this.publish({ ready: true, status: 'error', message: '云端读取失败，暂存本地；恢复连接后请重试同步' })
+    } catch (error) {
+      if (this.snapshot.status !== 'conflict') this.syncFailed(error)
+      else this.publish({ message: '无法读取另一份记录，请在连接恢复后重新选择。' })
     } finally { this.reading = false }
   }
   /** Explicit local-wins resolution, still protected against another concurrent server write. */
@@ -206,12 +245,13 @@ export class ReaderSession {
     try {
       const remote = await this.request<ReaderData>()
       if (this.disposed || !validData(remote)) return
+      this.base = remote
       this.publish({ data: { ...this.snapshot.data, revision: remote.revision }, status: 'pending', message: '等待同步' })
       this.canSync = true
       this.dirty = true
       this.persist()
       this.schedule()
-    } catch { this.publish({ status: 'error', message: '连接失败，本地修改仍保留，请重试' }) }
+    } catch { this.publish({ status: 'conflict', message: '连接失败，本地修改仍保留，请重试' }) }
     finally { this.reading = false }
   }
   update = (change: (data: ReaderData) => ReaderData) => {
@@ -248,6 +288,8 @@ export class ReaderSession {
       const saved = await this.request<ReaderData>({ method: 'PUT', body, keepalive: keepalive && new Blob([body]).size < 60000 })
       if (!validData(saved)) throw new Error('Invalid reader response')
       // Preserve edits made while this request was in flight, updating only their base revision.
+      this.base = saved
+      this.delay = 2000
       this.dirty = version !== this.changed
       this.publish({ data: { ...this.snapshot.data, revision: saved.revision } })
       // Do not overwrite another tab's local cache after it raised a conflict.
@@ -257,9 +299,11 @@ export class ReaderSession {
       }
     } catch (error) {
       this.canSync = false
-      this.publish(error instanceof ApiError && error.status === 409
-        ? { status: 'conflict', message: '其他页面或设备保存了新版本；本地修改未覆盖云端，请选择要保留的版本。' }
-        : { status: 'error', message: this.storageFailed ? '同步失败且本地存储不可用，请勿关闭页面' : '同步失败，修改已暂存本地，请重试' })
+      if (this.getSnapshot().status === 'conflict') return
+      if (error instanceof ApiError && error.status === 409) {
+        this.inFlight = false
+        await this.refresh()
+      } else this.syncFailed(error)
     } finally {
       this.inFlight = false
       if (this.dirty && this.canSync && this.getSnapshot().status !== 'conflict') {
@@ -271,9 +315,10 @@ export class ReaderSession {
   dispose() {
     void this.flush(true)
     this.disposed = true
+    clearTimeout(this.retryTimer)
     clearTimeout(this.timer)
-    window.removeEventListener('online', this.onOnline)
-    window.removeEventListener('focus', this.onFocus)
+    window.removeEventListener('online', this.resume)
+    window.removeEventListener('focus', this.resume)
     window.removeEventListener('pagehide', this.onHide)
     document.removeEventListener('visibilitychange', this.onVisibility)
     window.removeEventListener('storage', this.onStorage)
