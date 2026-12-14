@@ -323,8 +323,10 @@ test('PDF page, outline, text notes and offline retry', async ({ page }) => {
   server.offline = true
   await saveNote(page, '离线段落笔记', 'pdf')
   await page.getByRole('button', { name: '查看保存问题' }).tap()
+  await expect(page.getByRole('button', { name: '重试保存', exact: true })).toBeVisible()
   server.offline = false
-  await page.getByRole('button', { name: '重试保存', exact: true }).tap()
+  await page.evaluate(() => window.dispatchEvent(new Event('online')))
+  await expect(page.getByRole('dialog', { name: '保存问题' })).toBeHidden()
   await expect.poll(() => server.data.entries[0]?.note).toBe('离线段落笔记')
   expect(server.data.entries[0].rects?.length).toBeGreaterThan(0)
   await page.reload()
