@@ -551,3 +551,28 @@ test('leaving an editor opened by its address keeps the column in place', async 
   expect(after.y).toBeCloseTo(before.y, 0)
 })
 
+
+test('on a phone the editor toolbar stays on the bottom of the screen, opened by the pencil', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await setup(page)
+  await page.getByRole('button', { name: '退出编辑' }).click()
+  await expect(page.getByRole('heading', { name: '保真测试' })).toBeVisible()
+  // Let the entrance finish, so the reading column holds its kept transform.
+  await page.waitForTimeout(600)
+  // Record the toolbar on the first frame it is painted, not only once it settles.
+  await page.evaluate(() => {
+    const w = window as unknown as { firstToolbarBottom?: number }
+    const observer = new MutationObserver(() => {
+      const bar = document.querySelector('.owner-editor-toolbar')
+      if (!bar) return
+      observer.disconnect()
+      requestAnimationFrame(() => { w.firstToolbarBottom = bar.getBoundingClientRect().bottom })
+    })
+    observer.observe(document.body, { childList: true, subtree: true })
+  })
+  await page.getByRole('button', { name: 'Edit article' }).click()
+  await expect(page.getByRole('textbox', { name: 'Markdown 原文' })).toBeVisible()
+  await expect.poll(() => page.evaluate(() => (window as unknown as { firstToolbarBottom?: number }).firstToolbarBottom)).toBeCloseTo(844, 0)
+  const bar = (await page.locator('.owner-editor-toolbar').boundingBox())!
+  expect(bar.y + bar.height).toBeCloseTo(844, 0)
+})

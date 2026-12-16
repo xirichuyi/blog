@@ -598,8 +598,10 @@ function ArticleEditingSession({ postId: id, date, onClose, onSaved, initial }: 
     if (latestDraft.current.dirty) storeDraft(draftKey(id), latestDraft.current.draft)
   }, [id])
 
-  // The editor's own toolbar takes the bottom of small screens; the site Dock steps aside.
-  useEffect(() => {
+  // The editor's own toolbar takes the bottom of small screens; the site Dock steps aside,
+  // and the column drops its kept transform (owner.css). Set before paint, so the
+  // toolbar never shows a frame in the wrong place.
+  useLayoutEffect(() => {
     document.documentElement.setAttribute('data-owner-editing', '')
     return () => document.documentElement.removeAttribute('data-owner-editing')
   }, [])

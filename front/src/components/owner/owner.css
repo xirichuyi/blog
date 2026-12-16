@@ -544,3 +544,12 @@
   opacity: 0;
   pointer-events: none;
 }
+
+/* The phone toolbar is position: fixed inside the article column. Any transform
+   on an ancestor makes that ancestor its containing block and pulls the bar off
+   the bottom of the screen, so while editing the column keeps no transform
+   after its entrance (reading keeps the original fill). A new transform on an
+   ancestor of the editor breaks the bar the same way. */
+[data-owner-editing] .article-enter {
+  animation-fill-mode: backwards;
+}

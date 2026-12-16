@@ -453,9 +453,7 @@
 }
 
 .article-enter {
-  /* Fill backwards only: a transform kept after the entrance would make the
-     column the containing block for fixed children (the phone editor toolbar). */
-  animation: article-enter 280ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: article-enter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @property --article-reveal-progress {
