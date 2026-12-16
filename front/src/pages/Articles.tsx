@@ -6,6 +6,7 @@ import { listArticles, getCategories, getTags, toArticle, type Article, type Cat
 import { adminListPosts, POST_STATUS } from '@/services/admin'
 import { useAdminAuth } from '@/providers/admin-auth'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useLockedArticleGate } from '@/components/article/ArticleLock'
 import { cn } from '@/lib/utils'
 
 type Filter = { type: 'category' | 'tag' | null; value: string | null }
@@ -52,6 +53,7 @@ function Pill({ active, onClick, children }: { active: boolean; onClick: () => v
 export default function Articles() {
   const { loading: authLoading, session } = useAdminAuth()
   const owner = Boolean(session)
+  const { gate, dialog } = useLockedArticleGate()
   const [all, setAll] = useState<ListedArticle[] | null>(null)
   const [cats, setCats] = useState<Category[]>([])
   const [tags, setTags] = useState<Tag[]>([])
@@ -93,6 +95,7 @@ export default function Articles() {
 
   return (
     <div className="mx-auto max-w-2xl px-6 py-16 sm:py-24">
+      {dialog}
 
       <header className="public-page-head">
         <p className="literary-kicker">ARCHIVE · 文稿</p>
@@ -154,6 +157,7 @@ export default function Articles() {
                   <li key={a.id}>
                     <Link
                       to={`/article/${a.id}`}
+                      onClick={gate(a)}
                       data-cover-src={a.coverImage}
                       className="hover-list-item group flex items-baseline gap-4 rounded-md px-2 py-2"
                     >

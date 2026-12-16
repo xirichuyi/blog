@@ -155,8 +155,10 @@ export default function Home() {
       </section>
 
       {/* Guestbook: kept with the rest of the home page instead of a tab of its own. */}
-      <section id="guestbook" ref={guestbookRef} className="mt-24 scroll-mt-10" aria-labelledby="guestbook-title">
-        <h2 id="guestbook-title" className="literary-kicker mb-6">GUESTBOOK · 来信</h2>
+      <section id="guestbook" ref={guestbookRef} className="mt-14 scroll-mt-10" aria-labelledby="guestbook-title">
+        <div className="mb-6 border-b border-border/70 pb-3">
+          <h2 id="guestbook-title" className="literary-kicker">来信</h2>
+        </div>
         <div className="min-h-40">
           {guestbookNear && (
             <Suspense fallback={null}>

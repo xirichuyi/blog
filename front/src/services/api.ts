@@ -198,6 +198,11 @@ function rememberedPassword(id: string): string | null {
   try { return sessionStorage.getItem(unlockKey(id)) } catch { return null }
 }
 
+/** Whether this tab already holds the password of a post, so it opens without asking. */
+export function hasRememberedPassword(id: string): boolean {
+  return rememberedPassword(id) !== null
+}
+
 function rememberPassword(id: string, password: string | null): void {
   try {
     if (password === null) sessionStorage.removeItem(unlockKey(id))

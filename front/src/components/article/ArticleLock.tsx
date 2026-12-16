@@ -1,13 +1,30 @@
-import { useState, type FormEvent } from 'react'
-import { ArrowRight, Loader2, Lock } from 'lucide-react'
-import { unlockArticle, type Article } from '@/services/api'
+import { useState, type ElementType, type FormEvent, type MouseEvent, type ReactNode } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Loader2, Lock } from 'lucide-react'
+import { hasRememberedPassword, unlockArticle, type Article } from '@/services/api'
 import { ApiError } from '@/services/http'
+import { useAdminAuth } from '@/providers/admin-auth'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 
-/** Shown in place of the body of a password-protected article. */
-export function ArticleLock({ articleId, onUnlocked }: { articleId: string; onUnlocked: (article: Article) => void }) {
+interface UnlockFormProps {
+  articleId: string
+  title: string
+  onUnlocked: (article: Article) => void
+  /** In the dialog: a cancel button, and the dialog's accessible title and description. */
+  onCancel?: () => void
+  inDialog?: boolean
+}
+
+/** The password form of a locked article, in the dialog and on the page. */
+function UnlockForm({ articleId, title, onUnlocked, onCancel, inDialog = false }: UnlockFormProps) {
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const Title: ElementType = inDialog ? DialogTitle : 'h2'
+  const Description: ElementType = inDialog ? DialogDescription : 'p'
+  const errorId = `article-unlock-error-${articleId}`
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -26,33 +43,115 @@ export function ArticleLock({ articleId, onUnlocked }: { articleId: string; onUn
     }
   }
 
+  const field = (
+    <Input
+      type="password"
+      value={password}
+      onChange={(event) => {
+        setPassword(event.target.value)
+        setError('')
+      }}
+      placeholder="访问密码"
+      aria-label="访问密码"
+      aria-invalid={Boolean(error)}
+      aria-describedby={error ? errorId : undefined}
+      autoComplete="off"
+      autoFocus
+      className="article-unlock-input"
+    />
+  )
+  const submitButton = (
+    <Button type="submit" disabled={!password || busy} aria-label="解锁" className={inDialog ? undefined : 'shrink-0'}>
+      {busy && <Loader2 className="animate-spin" aria-hidden="true" />}
+      解锁
+    </Button>
+  )
+
   return (
-    <section className="article-lock" aria-label="已加密文章">
-      <form onSubmit={submit} className="article-lock-form" data-invalid={error ? '' : undefined}>
-        <Lock className="article-lock-icon" aria-hidden="true" />
-        <input
-          type="password"
-          value={password}
-          onChange={(event) => {
-            setPassword(event.target.value)
-            setError('')
-          }}
-          placeholder="密码"
-          aria-label="访问密码"
-          aria-invalid={Boolean(error)}
-          aria-describedby={error ? 'article-lock-error' : undefined}
-          autoComplete="off"
-          autoFocus
-        />
-        <button type="submit" disabled={!password || busy} aria-label="解锁">
-          {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : <ArrowRight aria-hidden="true" />}
-        </button>
+    <div className="article-unlock grid gap-4">
+      <div className="grid gap-1.5 text-left">
+        <Title className="flex items-center gap-2 text-base font-semibold leading-none tracking-tight">
+          <Lock className="size-4 text-muted-foreground" aria-hidden="true" />
+          这篇文章已加密
+        </Title>
+        <Description className="text-sm text-muted-foreground">
+          {inDialog ? (
+            <>
+              <span className="article-unlock-title">「{title}」</span>需要访问密码。
+            </>
+          ) : (
+            '输入访问密码后阅读。'
+          )}
+        </Description>
+      </div>
+      <form onSubmit={submit} className="grid gap-2">
+        {inDialog ? field : <div className="flex gap-2">{field}{submitButton}</div>}
+        {error && (
+          <p id={errorId} role="alert" className="article-unlock-error text-xs">
+            {error}
+          </p>
+        )}
+        {inDialog && (
+          <div className="mt-2 flex justify-end gap-2">
+            <Button type="button" variant="ghost" onClick={onCancel}>
+              取消
+            </Button>
+            {submitButton}
+          </div>
+        )}
       </form>
-      {error && (
-        <p id="article-lock-error" role="alert" className="article-lock-error">
-          {error}
-        </p>
-      )}
+    </div>
+  )
+}
+
+/** Shown in place of the body when a locked article is opened by its address. */
+export function ArticleLock({ articleId, title, onUnlocked }: { articleId: string; title: string; onUnlocked: (article: Article) => void }) {
+  return (
+    <section className="article-lock-card" aria-label="已加密文章">
+      <UnlockForm articleId={articleId} title={title} onUnlocked={onUnlocked} />
     </section>
   )
+}
+
+/**
+ * Locked articles in a list ask for their password in a dialog before opening,
+ * instead of opening onto a locked page. The owner, an article already unlocked
+ * in this tab, and a click meant for a new tab go straight through.
+ */
+export function useLockedArticleGate(): {
+  gate: (article: Pick<Article, 'id' | 'title' | 'locked'>) => (event: MouseEvent<HTMLAnchorElement>) => void
+  dialog: ReactNode
+} {
+  const { session } = useAdminAuth()
+  const navigate = useNavigate()
+  const [target, setTarget] = useState<{ id: string; title: string } | null>(null)
+
+  const gate = (article: Pick<Article, 'id' | 'title' | 'locked'>) => (event: MouseEvent<HTMLAnchorElement>) => {
+    if (!article.locked || session || hasRememberedPassword(article.id)) return
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    setTarget({ id: article.id, title: article.title })
+  }
+
+  const dialog = (
+    <Dialog open={target !== null} onOpenChange={(open) => { if (!open) setTarget(null) }}>
+      <DialogContent className="max-w-sm">
+        {target && (
+          <UnlockForm
+            key={target.id}
+            articleId={target.id}
+            title={target.title}
+            inDialog
+            onCancel={() => setTarget(null)}
+            onUnlocked={(article) => {
+              setTarget(null)
+              navigate(`/article/${article.id}`, { state: { unlockedArticle: article } })
+            }}
+          />
+        )}
+      </DialogContent>
+    </Dialog>
+  )
+
+  return { gate, dialog }
 }

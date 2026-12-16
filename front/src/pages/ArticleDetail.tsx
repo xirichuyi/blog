@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeft,
   Check,
@@ -69,6 +69,7 @@ function isAbort(error: unknown) {
 export default function ArticleDetail() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const location = useLocation()
   const { zen, toggleZen, exitZen } = useSiteUI()
   const { loading: authLoading, session } = useAdminAuth()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -129,8 +130,10 @@ export default function ArticleDetail() {
       setCoverFailed(false)
       setCoverSize({ width: 0, height: 0 })
     }
+    // Unlocked from a list's dialog: the post is already here, no second request.
+    const handed = (location.state as { unlockedArticle?: Article } | null)?.unlockedArticle
     Promise.all([
-      getArticle(id, controller.signal),
+      handed?.id === id ? handed : getArticle(id, controller.signal),
       getAdjacentArticles(id, controller.signal).catch((error: unknown) => {
         if (isAbort(error)) throw error
         return {}
@@ -161,6 +164,24 @@ export default function ArticleDetail() {
       .catch(() => { /* Keep the original error. */ })
     return () => controller.abort()
   }, [error, id, session])
+
+  // The signed-in owner reads a password-protected article without its password.
+  // Until that answer comes, the body stays empty rather than flashing the lock.
+  const [ownerOpenFailed, setOwnerOpenFailed] = useState<string | null>(null)
+  const ownerMayOpen = Boolean(article?.locked && !article.unlocked && session && ownerOpenFailed !== article.id)
+  useEffect(() => {
+    if (!ownerMayOpen || !article) return
+    let cancelled = false
+    const articleId = article.id
+    adminGetPost(articleId)
+      .then((post) => {
+        if (!cancelled) setArticle({ ...toArticle(post), unlocked: true })
+      })
+      .catch(() => {
+        if (!cancelled) setOwnerOpenFailed(articleId)
+      })
+    return () => { cancelled = true }
+  }, [ownerMayOpen, article?.id]) // The id is enough: the article object changes when it opens.
 
   useEffect(
     () => () => {
@@ -441,7 +462,7 @@ export default function ArticleDetail() {
                 ))}
               </div>
             )}
-            cover={article.coverImage && !coverFailed && (
+            cover={article.coverImage && !coverFailed && !sealed && (
               <div
                 ref={coverRef}
                 className="article-cover article-reveal mt-9 overflow-hidden rounded-xl"
@@ -470,7 +491,11 @@ export default function ArticleDetail() {
               </div>
             )}
             body={sealed ? (
-              <ArticleLock articleId={article.id} onUnlocked={setArticle} />
+              authLoading || ownerMayOpen ? (
+                <div className="article-lock-pending" aria-busy="true" />
+              ) : (
+                <ArticleLock articleId={article.id} title={article.title} onUnlocked={setArticle} />
+              )
             ) : (
               <div ref={contentRef} className="article-read-body">
                 <Markdown content={article.content} />

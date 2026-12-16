@@ -576,3 +576,26 @@ test('on a phone the editor toolbar stays on the bottom of the screen, opened by
   const bar = (await page.locator('.owner-editor-toolbar').boundingBox())!
   expect(bar.y + bar.height).toBeCloseTo(844, 0)
 })
+
+async function routeLockedPost(page: Page, signedIn: boolean) {
+  await page.route('**/api/**', route => {
+    const path = new URL(route.request().url()).pathname
+    if (path === '/api/auth/session') {
+      return signedIn
+        ? route.fulfill({ json: { code: 200, message: 'ok', data: { name: 'Owner', email: 'owner@example.com' } } })
+        : route.fulfill({ status: 401, json: { code: 401, message: 'unauthorized', data: null } })
+    }
+    const sealed = { id: 43, title: '加锁文章', content: '', locked: true, status: 1, tags: [], created_at: '2026-01-01T00:00:00Z' }
+    const data = path === '/api/posts/43' ? sealed
+      : path === '/api/admin/posts/43' ? (signedIn ? { ...sealed, content: '只有密码才能看到的正文' } : null)
+        : path.endsWith('/adjacent') ? {} : []
+    return route.fulfill({ json: { code: 200, message: 'ok', data } })
+  })
+}
+
+test('the signed-in owner reads a locked article without its password', async ({ page }) => {
+  await routeLockedPost(page, true)
+  await page.goto('/article/43')
+  await expect(page.getByText('只有密码才能看到的正文')).toBeVisible({ timeout: 15000 })
+  await expect(page.getByRole('textbox', { name: '访问密码' })).toHaveCount(0)
+})

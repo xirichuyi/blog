@@ -676,96 +676,44 @@
 }
 
 /* Password-protected article: a single underlined field in the text column. */
-.article-lock {
+.article-unlock {
   --lock-error: #a8724e;
 }
 
-[data-theme='dark'] .article-lock {
+[data-theme='dark'] .article-unlock {
   --lock-error: #d3a07f;
 }
 
-.article-lock-icon {
-  flex-shrink: 0;
-  width: 1rem;
-  height: 1rem;
-  color: var(--sage-deep);
-  stroke-width: 1.75;
+/* On the page: a quiet card centred in the column, the dialog's contents. */
+.article-lock-card {
+  max-width: 24rem;
+  margin: 1rem auto 0;
+  border: 1px solid hsl(var(--border) / 0.7);
+  border-radius: 0.75rem;
+  padding: 1.25rem;
 }
 
-.article-lock-form {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  max-width: 22rem;
-  border-bottom: 1px solid var(--hairline);
-  transition: border-color 180ms ease;
+.article-unlock-title {
+  overflow-wrap: anywhere;
+  color: hsl(var(--foreground) / 0.85);
 }
 
-.article-lock-form:focus-within {
-  border-color: var(--sage);
-}
-
-.article-lock-form[data-invalid] {
+.article-unlock-input[aria-invalid='true'] {
   border-color: var(--lock-error);
 }
 
-.article-lock-form input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  padding: 0.55rem 0;
-  color: var(--graphite);
-  font-size: 0.95rem;
-  letter-spacing: 0.04em;
-  outline: none;
+.article-unlock-input[aria-invalid='true']:focus-visible {
+  --tw-ring-color: var(--lock-error);
 }
 
-.article-lock-form input::placeholder {
-  color: var(--graphite-soft);
-  opacity: 0.6;
-  letter-spacing: 0.02em;
-}
-
-.article-lock-form button {
-  display: grid;
-  flex-shrink: 0;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  margin-bottom: 0.35rem;
-  border: 1px solid color-mix(in srgb, var(--sage) 35%, transparent);
-  border-radius: 999px;
-  color: var(--sage-deep);
-  transition: background-color 180ms ease, color 180ms ease, opacity 180ms ease;
-}
-
-.article-lock-form button:not(:disabled):hover {
-  background: var(--sage-deep);
-  color: var(--paper-raised);
-}
-
-.article-lock-form button:disabled {
-  opacity: 0.4;
-}
-
-.article-lock-form button:focus-visible {
-  outline: 2px solid var(--sage);
-  outline-offset: 2px;
-}
-
-.article-lock-form button svg {
-  width: 0.95rem;
-  height: 0.95rem;
-  stroke-width: 1.75;
-}
-
-.article-lock-error {
-  margin-top: 0.6rem;
+.article-unlock-error {
   color: var(--lock-error);
-  font-size: 0.8rem;
 }
 
+.article-lock-pending {
+  /* Holds the lock card's height while the owner's copy loads. */
+  min-height: 9rem;
+}
 
 .article-chapter-rail {
   position: sticky;
