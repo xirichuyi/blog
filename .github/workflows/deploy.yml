@@ -16,8 +16,61 @@ permissions:
   contents: read
 
 jobs:
+  # ---------- What changed (decides which halves build and deploy) ----------
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      frontend: ${{ steps.diff.outputs.frontend }}
+      backend: ${{ steps.diff.outputs.backend }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Compare with the last successful deploy
+        id: diff
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        # The base is the last successful run on main, not the previous push:
+        # a failed deploy, or a push whose queued run was superseded, still
+        # counts as undeployed, so its changes are built with this one.
+        run: |
+          set -euo pipefail
+          everything() {
+            echo "$1: building and deploying frontend and backend"
+            { echo frontend=true; echo backend=true; } >> "$GITHUB_OUTPUT"
+            exit 0
+          }
+          if [ "$EVENT" = workflow_dispatch ]; then everything "Manual run"; fi
+          if [ "$EVENT" = pull_request ]; then
+            base="$PR_BASE"
+          else
+            base=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow deploy.yml --branch main \
+              --status success --limit 1 --json headSha -q '.[0].headSha // ""')
+          fi
+          if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            everything "No usable base commit (${base:-none})"
+          fi
+          changed=$(git diff --name-only "$base" "$GITHUB_SHA")
+          echo "Changed since $base:"
+          printf '%s\n' "$changed"
+          if grep -qx '.github/workflows/deploy.yml' <<<"$changed"; then everything "The deploy workflow changed"; fi
+          frontend=false; backend=false
+          if grep -q '^front/' <<<"$changed"; then frontend=true; fi
+          if grep -q '^backend/' <<<"$changed"; then backend=true; fi
+          echo "frontend=$frontend backend=$backend"
+          { echo "frontend=$frontend"; echo "backend=$backend"; } >> "$GITHUB_OUTPUT"
+
   # ---------- Frontend (Vite/React) ----------
   build-frontend:
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -86,6 +139,8 @@ jobs:
 
   # ---------- Backend (Rust/Axum) ----------
   build-backend:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     # ubuntu-22.04 (glibc 2.35) so the binary runs on the server's Ubuntu 24.04
     # (glibc 2.39). openssl 3.x is ABI-compatible across both.
     runs-on: ubuntu-22.04
@@ -148,19 +203,29 @@ jobs:
 
   # ---------- Deploy (rsync artifacts → restart service) ----------
   deploy:
-    needs: [build-frontend, build-backend]
-    if: github.event_name != 'pull_request'
+    needs: [changes, build-frontend, build-backend]
+    # A skipped build means that half did not change; deploy the other half.
+    if: >-
+      always() && github.event_name != 'pull_request'
+      && needs.changes.result == 'success'
+      && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+      && (needs.changes.outputs.frontend == 'true' || needs.changes.outputs.backend == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      DEPLOY_FRONTEND: ${{ needs.changes.outputs.frontend }}
+      DEPLOY_BACKEND: ${{ needs.changes.outputs.backend }}
     steps:
       - uses: actions/checkout@v7
 
       - uses: actions/download-artifact@v8
+        if: env.DEPLOY_FRONTEND == 'true'
         with:
           name: frontend-dist
           path: dist
 
       - uses: actions/download-artifact@v8
+        if: env.DEPLOY_BACKEND == 'true'
         with:
           name: backend-binary
           path: bin
@@ -173,6 +238,7 @@ jobs:
           ssh-keyscan -H "${{ secrets.SSH_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null
 
       - name: Prepare frontend deployment permissions
+        if: env.DEPLOY_FRONTEND == 'true'
         run: |
           ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes \
             "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}" 'bash -se' <<'REMOTE'
@@ -194,6 +260,7 @@ jobs:
           REMOTE
 
       - name: Deploy frontend assets
+        if: env.DEPLOY_FRONTEND == 'true'
         run: |
           chmod -R a+rX dist
           # Keep old hashed assets so browsers with a cached HTML document can
@@ -219,6 +286,7 @@ jobs:
             backend/scripts/ "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/var/www/blog/backend/scripts/"
 
       - name: Prepare analytics environment variables
+        if: env.DEPLOY_BACKEND == 'true'
         env:
           CF_ANALYTICS_API_TOKEN: ${{ secrets.CF_ANALYTICS_API_TOKEN }}
         run: |
@@ -235,6 +303,7 @@ jobs:
           } > analytics-vars
 
       - name: Verify browser-to-R2 upload path
+        if: env.DEPLOY_BACKEND == 'true'
         run: |
           ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes \
             "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}" '
@@ -246,6 +315,7 @@ jobs:
             '
 
       - name: Deploy backend (upload binary, atomic swap, restart)
+        if: env.DEPLOY_BACKEND == 'true'
         run: |
           chmod +x bin/chuyi-uk-back
           rsync -az \
@@ -308,6 +378,7 @@ jobs:
             '
 
       - name: Health check
+        if: env.DEPLOY_BACKEND == 'true'
         run: |
           ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes \
             "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}" '
@@ -365,6 +436,7 @@ jobs:
             '
 
       - name: Activate frontend entrypoint
+        if: env.DEPLOY_FRONTEND == 'true'
         run: |
           rsync -az --exclude 'assets/' \
             -e "ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes" \
