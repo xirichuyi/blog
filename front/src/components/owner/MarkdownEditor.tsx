@@ -410,7 +410,7 @@ export function MarkdownEditor({
         <div ref={editor.hostRef} hidden={mode === 'preview'}
           className="owner-markdown-source min-w-0 pb-32 pt-6 md:pb-16" />
         {mode !== 'source' && (
-          <div className={`min-w-0 pb-32 pt-6 md:pb-16 ${mode === 'split' ? 'owner-split-preview' : ''}`} aria-label="文章预览" aria-busy={previewValue !== value}>
+          <div className={`owner-preview min-w-0 pb-32 pt-6 md:pb-16 ${mode === 'split' ? 'owner-split-preview' : ''}`} aria-label="文章预览" aria-busy={previewValue !== value}>
             <Markdown content={previewValue} enableLightbox={false} />
           </div>
         )}

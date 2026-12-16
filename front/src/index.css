@@ -471,12 +471,15 @@
   }
 }
 
+/* Blocks of the body fade, rise and settle as they scroll in (and back out at
+   the bottom edge when scrolling up), with the header parts. */
 @supports (animation-timeline: view()) {
-  .article-reveal {
-    --article-reveal-range: 4rem;
+  .article-reveal,
+  .markdown-body > * {
+    --article-reveal-range: 5rem;
     --article-reveal-progress: 1;
-    --article-translate-amount: 10px;
-    --article-scale-amount: 0.985;
+    --article-translate-amount: 16px;
+    --article-scale-amount: 0.975;
     opacity: var(--article-reveal-progress);
     transform:
       translateY(
@@ -497,10 +500,11 @@
 
 @media (min-width: 48rem) {
   @supports (animation-timeline: view()) {
-    .article-reveal {
-      --article-reveal-range: 8rem;
-      --article-translate-amount: 12px;
-      --article-scale-amount: 0.98;
+    .article-reveal,
+    .markdown-body > * {
+      --article-reveal-range: 9rem;
+      --article-translate-amount: 18px;
+      --article-scale-amount: 0.97;
     }
   }
 }
@@ -885,7 +889,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .article-enter,
-  .article-reveal {
+  .article-reveal,
+  .markdown-body > * {
     animation: none !important;
     filter: none !important;
     opacity: 1 !important;
@@ -962,7 +967,10 @@
 .markdown-body :where(p) {
   margin-top: 1.25em;
   margin-bottom: 1.25em;
-  text-wrap: pretty;
+  /* Plain wrapping: every line runs to the column's edge, as in the editor.
+     (text-wrap: pretty rebalanced whole paragraphs in Safari, leaving a gap at
+     the end of most lines of Chinese prose on iPhone.) */
+  text-wrap: wrap;
 }
 
 .markdown-body > p:first-child {
@@ -1707,7 +1715,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .article-reveal {
+  .article-reveal,
+  .markdown-body > * {
     animation: none;
     filter: none;
     opacity: 1;

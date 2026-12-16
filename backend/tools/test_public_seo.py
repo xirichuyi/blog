@@ -8,6 +8,8 @@ class SEOTests(unittest.TestCase):
         self.assertNotIn('SECRET_SENTINEL',html);self.assertIn(seo.LOCKED,html)
     def test_markdown_safe_and_meaningful(self):
         html=seo.article_body(self.post());self.assertIn('<h2>Visible</h2>',html);self.assertNotIn('<script>',html);self.assertNotIn('href="javascript:',html);self.assertIn('&lt;unsafe&gt;',html)
+    def test_single_newline_is_a_line_break(self):
+        p=self.post();p['content']='第一行\n第二行';html=seo.article_body(p);self.assertIn('第一行<br />\n第二行',html)
     def test_draft_rejected(self):
         p=self.post();p['status']=0
         with self.assertRaises(ValueError):seo.article_body(p)

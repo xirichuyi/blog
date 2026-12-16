@@ -20,12 +20,8 @@ test('a confirmation dialog opens without shifting the page', async ({ page }) =
 
   const column = page.locator('.article-main')
   const before = (await column.boundingBox())!.x
-  await page.getByRole('textbox', { name: '文章标题' }).fill('有改动')
-  await page.getByRole('button', { name: '退出编辑' }).click()
-  await expect(page.getByRole('alertdialog')).toBeVisible()
-  expect((await column.boundingBox())!.x).toBeCloseTo(before, 0)
-  await page.getByRole('button', { name: '继续编辑' }).click()
   await page.getByRole('button', { name: '文章设置' }).click()
-  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.getByRole('button', { name: '删除文章' }).click()
+  await expect(page.getByRole('alertdialog')).toBeVisible()
   expect((await column.boundingBox())!.x).toBeCloseTo(before, 0)
 })

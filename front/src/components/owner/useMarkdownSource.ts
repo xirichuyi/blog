@@ -1,12 +1,34 @@
 import { useEffect, useRef, useState } from 'react'
-import { Annotation, EditorState } from '@codemirror/state'
-import { EditorView, drawSelection, keymap, placeholder } from '@codemirror/view'
+import { Annotation, EditorState, StateField, type Text } from '@codemirror/state'
+import { Decoration, EditorView, drawSelection, keymap, placeholder, type DecorationSet } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap, indentWithTab, redo, redoDepth, undo, undoDepth } from '@codemirror/commands'
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import { tags } from '@lezer/highlight'
 
 const externalUpdate = Annotation.define<boolean>()
+
+// The reading page sets an article's opening paragraph as its lead (larger, in
+// ink: `.markdown-body > p:first-child`). The source keeps it so, or entering
+// editing would shrink and fade the first lines.
+const NOT_A_PARAGRAPH = /^(#{1,6}\s|!\[|>|[-*+]\s|\d+[.)]\s|```|~~~|\||<|:::|\s{4}|\t|(\*\s*){3,}$|(-\s*){3,}$|(_\s*){3,}$)/
+
+const leadLine = Decoration.line({ class: 'owner-lead-line' })
+
+function leadLines(doc: Text): DecorationSet {
+  let n = 1
+  while (n <= doc.lines && !doc.line(n).text.trim()) n++
+  if (n > doc.lines || NOT_A_PARAGRAPH.test(doc.line(n).text)) return Decoration.none
+  const marks = []
+  for (; n <= doc.lines && doc.line(n).text.trim(); n++) marks.push(leadLine.range(doc.line(n).from))
+  return Decoration.set(marks)
+}
+
+const leadParagraph = StateField.define<DecorationSet>({
+  create: (state) => leadLines(state.doc),
+  update: (decorations, transaction) => (transaction.docChanged ? leadLines(transaction.state.doc) : decorations),
+  provide: (field) => EditorView.decorations.from(field),
+})
 
 export function useMarkdownSource(value: string, onChange: (value: string) => void) {
   const hostRef = useRef<HTMLDivElement>(null)
@@ -24,7 +46,7 @@ export function useMarkdownSource(value: string, onChange: (value: string) => vo
       state: EditorState.create({
         doc: initialValue.current,
         extensions: [
-          markdown({ base: markdownLanguage }), history(), drawSelection(), EditorView.lineWrapping,
+          markdown({ base: markdownLanguage }), history(), drawSelection(), EditorView.lineWrapping, leadParagraph,
           syntaxHighlighting(HighlightStyle.define([
             // Source reads like the article: headings in the display face at the
             // reading page's sizes, Markdown marks quiet beside them.

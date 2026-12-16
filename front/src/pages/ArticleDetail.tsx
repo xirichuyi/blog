@@ -348,12 +348,14 @@ export default function ArticleDetail() {
       <div
         className={cn(
           'article-grid grid grid-cols-1 gap-10 lg:gap-8',
-          // Editing keeps the reading layout, so the column does not move.
-          showToc && 'lg:grid-cols-[minmax(0,1fr)_160px] xl:grid-cols-[64px_minmax(0,1fr)_160px]'
+          // Editing keeps the reading layout, so the column does not move. On wide
+          // screens the rail's column is as wide as the contents' column, so the
+          // text sits in the centre of the screen instead of 48px to its left.
+          showToc && 'lg:grid-cols-[minmax(0,1fr)_160px] xl:grid-cols-[160px_minmax(0,1fr)_160px]'
         )}
       >
         {showToc && (
-          <aside className="article-chapter-rail hidden xl:flex" aria-label="Article number">
+          <aside className="article-chapter-rail hidden w-16 justify-self-start xl:flex" aria-label="Article number">
             <span>ARTICLE</span>
             <strong>{String(article.id).padStart(2, '0').slice(-2)}</strong>
             <i aria-hidden="true" />

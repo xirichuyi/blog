@@ -69,12 +69,12 @@ function UnlockForm({ articleId, title, onUnlocked, onCancel, inDialog = false }
 
   return (
     <div className="article-unlock grid gap-4">
-      <div className="grid gap-1.5 text-left">
-        <Title className="flex items-center gap-2 text-base font-semibold leading-none tracking-tight">
-          <Lock className="size-4 text-muted-foreground" aria-hidden="true" />
+      <div className="grid gap-1 text-left">
+        <Title className="literary-title flex items-center gap-2 text-base leading-snug">
+          <Lock className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
           这篇文章已加密
         </Title>
-        <Description className="text-sm text-muted-foreground">
+        <Description className="text-[0.86rem] leading-[1.8] text-muted-foreground">
           {inDialog ? (
             <>
               <span className="article-unlock-title">「{title}」</span>需要访问密码。

@@ -1,6 +1,9 @@
 import TurndownService from 'turndown'
 import { gfm } from 'turndown-plugin-gfm'
 
+/** Stands for a <br> until the output is tidied (a private-use character). */
+const HARD_BREAK = '\uE000'
+
 /**
  * Turns HTML copied from a web page (a linux.do / Discourse post, a blog, docs)
  * into Markdown at paste time. Stored content stays Markdown source; this only
@@ -24,6 +27,9 @@ function createService(): TurndownService {
     emDelimiter: '*',
     strongDelimiter: '**',
     linkStyle: 'inlined',
+    // A line break (<br>) becomes a marker the trailing-space tidy below cannot
+    // eat; it is written out as Markdown's hard break ("  \n") at the end.
+    br: HARD_BREAK,
   })
   turndown.use(gfm)
 
@@ -286,7 +292,11 @@ export function htmlToMarkdown(html: string, sourceUrl?: string, plainText = '')
       .replace(/\*\*\*\*/g, '')
       .replace(/ /g, ' ')
       .replace(/\n{3,}/g, '\n\n')
-      .replace(/[ \t]+$/gm, ''))
+      .replace(/[ \t]+$/gm, '')
+      // A break that ends a paragraph changes nothing; any other is kept.
+      .replace(new RegExp(`${HARD_BREAK}+(?=\\n\\n|\\n?$)`, 'g'), '')
+      .replace(new RegExp(`${HARD_BREAK}\\n`, 'g'), '  \n')
+      .replace(new RegExp(HARD_BREAK, 'g'), ''))
     .join('')
     .trim()
   return markdown || null

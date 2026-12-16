@@ -7,19 +7,6 @@ import { ConfirmDelete } from './ConfirmDelete'
 import { ArticleColumn } from '@/components/article/ArticleColumn'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import {
   adminGetPost,
   adminListPosts,
@@ -39,10 +26,12 @@ import { imageUrl, type Category, type Tag } from '@/services/api'
 import { uploadImageDirect } from '@/services/upload'
 import './owner.css'
 
+// Drafts and private posts behave the same (only the signed-in owner sees
+// them), so the editor offers one choice: public, or only me.
 const STATUS_LABEL: Record<number, string> = {
-  [POST_STATUS.Published]: '已发布',
-  [POST_STATUS.Draft]: '草稿',
-  [POST_STATUS.Private]: '私密',
+  [POST_STATUS.Published]: '公开',
+  [POST_STATUS.Draft]: '仅自己可见',
+  [POST_STATUS.Private]: '仅自己可见',
   [POST_STATUS.Deleted]: '已隐藏',
 }
 
@@ -162,6 +151,30 @@ function insideDialog(target: EventTarget | null): boolean {
 }
 
 /**
+ * Closes a floating panel on a press outside `root` or on Esc, wherever focus
+ * is, unless a confirmation dialog it opened takes them first.
+ */
+function useDismiss(open: boolean, root: React.RefObject<HTMLElement | null>, close: () => void) {
+  const closeRef = useRef(close)
+  closeRef.current = close
+  useEffect(() => {
+    if (!open) return
+    const press = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node) && !insideDialog(event.target)) closeRef.current()
+    }
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('[role="alertdialog"]')) closeRef.current()
+    }
+    document.addEventListener('pointerdown', press)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('pointerdown', press)
+      document.removeEventListener('keydown', escape)
+    }
+  }, [open, root])
+}
+
+/**
  * The tag row under the title, made of the reading page's own chips. Adding
  * opens a small floating picker, so nothing below the row moves.
  */
@@ -201,24 +214,7 @@ function TagPicker({
 
   useEffect(() => setActive(0), [query])
 
-  useEffect(() => {
-    if (!open) {
-      return
-    }
-    const close = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node) && !insideDialog(event.target)) setOpen(false)
-    }
-    // Esc closes wherever focus is, unless a confirmation dialog takes it first.
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('[role="alertdialog"]')) setOpen(false)
-    }
-    document.addEventListener('pointerdown', close)
-    document.addEventListener('keydown', escape)
-    return () => {
-      document.removeEventListener('pointerdown', close)
-      document.removeEventListener('keydown', escape)
-    }
-  }, [open])
+  useDismiss(open, rootRef, () => setOpen(false))
 
   const choose = async (option: (typeof options)[number] | undefined) => {
     if (!option || busy) return
@@ -414,24 +410,9 @@ function CategoryPicker({
 
   useEffect(() => setActive(0), [query])
   useEffect(() => {
-    if (!open) {
-      setQuery('')
-      return
-    }
-    const close = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node) && !insideDialog(event.target)) setOpen(false)
-    }
-    // Esc closes wherever focus is, unless a confirmation dialog takes it first.
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('[role="alertdialog"]')) setOpen(false)
-    }
-    document.addEventListener('pointerdown', close)
-    document.addEventListener('keydown', escape)
-    return () => {
-      document.removeEventListener('pointerdown', close)
-      document.removeEventListener('keydown', escape)
-    }
+    if (!open) setQuery('')
   }, [open])
+  useDismiss(open, rootRef, () => setOpen(false))
 
   const choose = async (option: (typeof options)[number] | undefined) => {
     if (!option || busy) return
@@ -550,6 +531,111 @@ export async function loadEditingData(postId?: string): Promise<EditingInitialDa
 /** The editable slots of the article column; the page around it stays as it is. */
 export default function ArticleEditing(props: ArticleEditingProps) {
   return <ArticleEditingSession key={props.postId ?? 'new'} {...props} />
+}
+
+/**
+ * The article's settings, in the same small floating panel as the category and
+ * tag pickers: who can see it, its password, and deleting it. Changes apply
+ * when the article is saved, like everything else in the editor.
+ */
+function SettingsMenu({
+  open,
+  onOpenChange,
+  isPublic,
+  onPublicChange,
+  locked,
+  removeLock,
+  onRemoveLockChange,
+  password,
+  onPasswordChange,
+  onDelete,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  isPublic: boolean
+  onPublicChange: (value: boolean) => void
+  locked: boolean
+  removeLock: boolean
+  onRemoveLockChange: (value: boolean) => void
+  password: string
+  onPasswordChange: (value: string) => void
+  onDelete?: () => void
+}) {
+  const rootRef = useRef<HTMLSpanElement>(null)
+
+  useDismiss(open, rootRef, () => onOpenChange(false))
+
+  // Not positioned itself: the panel aligns with the action row's right edge,
+  // so it stays put when the buttons beside the gear change, and fits on phones.
+  return (
+    <span ref={rootRef} className="inline-flex">
+      <Button
+        variant="ghost"
+        size="icon"
+        className="h-8 w-8 rounded-full"
+        onClick={() => onOpenChange(!open)}
+        aria-label="文章设置"
+        aria-expanded={open}
+        title="可见范围、访问密码与删除"
+      >
+        <Settings2 />
+      </Button>
+      {open && (
+        <div className="owner-settings-popover" role="group" aria-label="文章设置">
+          <div role="radiogroup" aria-label="可见范围">
+            {[true, false].map((value) => (
+              <button key={String(value)} type="button" role="radio" aria-checked={isPublic === value} className="owner-menu-item" onClick={() => onPublicChange(value)}>
+                {value ? '公开' : '仅自己可见'}
+                {isPublic === value && <Check className="ml-auto" aria-hidden="true" />}
+              </button>
+            ))}
+          </div>
+          <div className="owner-menu-separator" />
+          {locked && (
+            <div className="owner-menu-row">
+              <Lock aria-hidden="true" />
+              <span>{removeLock ? '保存后取消加密' : '已加密'}</span>
+              <button type="button" className="owner-menu-link" onClick={() => onRemoveLockChange(!removeLock)}>
+                {removeLock ? '保留' : '取消加密'}
+              </button>
+            </div>
+          )}
+          {!removeLock && (
+            <div className="owner-menu-row">
+              <input
+                type="text"
+                value={password}
+                onChange={(event) => onPasswordChange(event.target.value)}
+                placeholder={locked ? '新密码' : '访问密码（可选）'}
+                aria-label="访问密码"
+                maxLength={128}
+                autoComplete="off"
+                spellCheck={false}
+              />
+              <button
+                type="button"
+                className="owner-menu-link"
+                onClick={() => {
+                  const value = crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000
+                  onPasswordChange(String(value).padStart(6, '0'))
+                }}
+              >
+                随机
+              </button>
+            </div>
+          )}
+          {onDelete && (
+            <>
+              <div className="owner-menu-separator" />
+              <button type="button" className="owner-menu-item" data-danger="" onClick={onDelete}>
+                <Trash2 aria-hidden="true" /> 删除文章
+              </button>
+            </>
+          )}
+        </div>
+      )}
+    </span>
+  )
 }
 
 function ArticleEditingSession({ postId: id, date, onClose, onSaved, initial }: ArticleEditingProps) {
@@ -745,16 +831,26 @@ function ArticleEditingSession({ postId: id, date, onClose, onSaved, initial }: 
   const [termToDelete, setTermToDelete] = useState<TermToDelete | null>(null)
   const [termUsage, setTermUsage] = useState<number | null>(null)
 
+  // A term no article uses goes at once; one in use asks first, saying how many.
   function askDeleteTerm(term: TermToDelete) {
-    setTermToDelete(term)
-    setTermUsage(null)
     const count = term.kind === 'tag' ? countTagUsage(term.id) : countCategoryUsage(term.id)
-    count.then(setTermUsage).catch(() => setTermUsage(-1))
+    count.catch(() => -1).then((used) => {
+      if (used !== 0) {
+        setTermUsage(used)
+        setTermToDelete(term)
+        return
+      }
+      void removeTerm(term)
+        .then(() => toast(`已删除${term.kind === 'tag' ? '标签' : '分类'}「${term.name}」`))
+        .catch((error: Error) => toast.error('删除失败', { description: error.message }))
+    })
   }
 
   async function deleteTerm() {
-    if (!termToDelete) return
-    const { kind, id: termId } = termToDelete
+    if (termToDelete) await removeTerm(termToDelete)
+  }
+
+  async function removeTerm({ kind, id: termId }: TermToDelete) {
     if (kind === 'category') {
       await deleteCategory(String(termId))
       setCategories((current) => current.filter((category) => Number(category.id) !== termId))
@@ -768,11 +864,10 @@ function ArticleEditingSession({ postId: id, date, onClose, onSaved, initial }: 
   }
 
   const termLabel = termToDelete?.kind === 'category' ? '分类' : '标签'
-  const termUsageText = termUsage === null
-    ? '正在统计使用它的文章…'
-    : termUsage > 0
-      ? `${termUsage} 篇文章在用，${termToDelete?.kind === 'category' ? '这些文章会变为未分类' : '会从这些文章上移除'}。`
-      : termUsage === 0 ? '没有文章在用。' : '无法统计使用情况。'
+  // Asked only for a term in use, or when its use could not be counted.
+  const termUsageText = termUsage !== null && termUsage > 0
+    ? `${termUsage} 篇文章在用，${termToDelete?.kind === 'category' ? '这些文章会变为未分类' : '会从这些文章上移除'}。`
+    : '无法统计使用情况。'
 
   async function addTag(name: string) {
     const existing = tagsList.find((tag) => tag.name.toLocaleLowerCase() === name.toLocaleLowerCase())
@@ -807,19 +902,13 @@ function ArticleEditingSession({ postId: id, date, onClose, onSaved, initial }: 
     }
   }
 
-  const [leaveOpen, setLeaveOpen] = useState(false)
-
+  // Leaving never asks: unsaved changes stay on this device and come back the
+  // next time the article is edited.
   function leave() {
     if (dirty) {
-      setLeaveOpen(true)
-      return
+      storeDraft(draftKey(id), latestDraft.current.draft)
+      toast('修改还没保存，已暂存在本机', { description: '下次编辑时会自动恢复。' })
     }
-    leaveNow()
-  }
-
-  function leaveNow() {
-    setLeaveOpen(false)
-    if (dirty) storeDraft(draftKey(id), latestDraft.current.draft)
     onClose()
   }
 
@@ -942,9 +1031,19 @@ function ArticleEditingSession({ postId: id, date, onClose, onSaved, initial }: 
       <ArticleColumn
         actions={
           <>
-            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={() => setSettingsOpen(true)} aria-label="文章设置" title="状态、访问密码与删除">
-              <Settings2 />
-            </Button>
+            <SettingsMenu
+              open={settingsOpen}
+              onOpenChange={setSettingsOpen}
+              isPublic={published}
+              // "Only me" keeps a post that was already private as it was.
+              onPublicChange={(value) => setStatus(value ? POST_STATUS.Published : status === POST_STATUS.Private ? status : POST_STATUS.Draft)}
+              locked={locked}
+              removeLock={removeLock}
+              onRemoveLockChange={setRemoveLock}
+              password={password}
+              onPasswordChange={setPassword}
+              onDelete={editing ? () => { setSettingsOpen(false); setDeleteOpen(true) } : undefined}
+            />
             <Button variant="ghost" size="sm" className="h-8 rounded-full px-3" onClick={leave}>
               退出编辑
             </Button>
@@ -1036,80 +1135,6 @@ function ArticleEditingSession({ postId: id, date, onClose, onSaved, initial }: 
         }
       />
 
-      <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>文章设置</DialogTitle>
-            <DialogDescription>修改会在保存文章时生效。</DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-6 py-1">
-            <div className="grid gap-2.5">
-              <Label>可见范围</Label>
-              <div className="owner-segment w-fit" role="group" aria-label="可见范围">
-                {[POST_STATUS.Published, POST_STATUS.Draft, POST_STATUS.Private].map((value) => (
-                  <button key={value} type="button" aria-pressed={status === value} onClick={() => setStatus(value)}>
-                    {STATUS_LABEL[value]}
-                  </button>
-                ))}
-              </div>
-              <p className="text-xs text-muted-foreground">草稿和私密文章只有登录后才能看到。</p>
-            </div>
-
-            <div className="grid gap-2.5">
-              <Label htmlFor="post-password">访问密码</Label>
-              {locked && (
-                <div className="flex items-center justify-between gap-2 rounded-lg bg-secondary/60 px-3 py-2 text-xs text-muted-foreground">
-                  <span className="inline-flex items-center gap-1.5">
-                    <Lock className="size-3.5" aria-hidden="true" />
-                    {removeLock ? '保存后取消加密' : '已加密'}
-                  </span>
-                  <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => setRemoveLock(!removeLock)}>
-                    {removeLock ? '保留加密' : '取消加密'}
-                  </Button>
-                </div>
-              )}
-              {!removeLock && (
-                <div className="flex gap-2">
-                  <Input
-                    id="post-password"
-                    type="text"
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                    placeholder={locked ? '输入新密码以修改' : '留空则公开'}
-                    maxLength={128}
-                    autoComplete="off"
-                    spellCheck={false}
-                  />
-                  <Button
-                    variant="outline"
-                    className="shrink-0"
-                    onClick={() => {
-                      const value = crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000
-                      setPassword(String(value).padStart(6, '0'))
-                    }}
-                  >
-                    随机 6 位
-                  </Button>
-                </div>
-              )}
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                {locked
-                  ? '保存后无法再查看密码，记得先复制；忘记时在这里设置一个新的。'
-                  : '设置后，文章仍出现在列表里，但读者输入密码才能看到正文。'}
-              </p>
-            </div>
-          </div>
-          <DialogFooter className="gap-2 sm:justify-between">
-            {editing ? (
-              <Button variant="ghost" className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => { setSettingsOpen(false); setDeleteOpen(true) }}>
-                <Trash2 /> 删除文章
-              </Button>
-            ) : <span />}
-            <Button onClick={() => setSettingsOpen(false)}>完成</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
       <ConfirmDelete
         open={termToDelete !== null}
         onOpenChange={(open) => { if (!open) setTermToDelete(null) }}
@@ -1117,19 +1142,6 @@ function ArticleEditingSession({ postId: id, date, onClose, onSaved, initial }: 
         description={termUsageText}
         onConfirm={deleteTerm}
       />
-
-      <AlertDialog open={leaveOpen} onOpenChange={setLeaveOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>退出编辑？</AlertDialogTitle>
-            <AlertDialogDescription>还有没保存的修改。它们会留在这台设备的草稿里，下次打开编辑时可以接着写。</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>继续编辑</AlertDialogCancel>
-            <AlertDialogAction onClick={leaveNow}>退出编辑</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
 
       <ConfirmDelete
         open={deleteOpen}

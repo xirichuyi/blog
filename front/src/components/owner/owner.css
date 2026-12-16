@@ -86,9 +86,8 @@
   background: hsl(var(--background) / 0.82);
   padding: 0.3rem 0.75rem;
   color: var(--graphite-soft);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
   backdrop-filter: blur(12px);
   opacity: 0.55;
   pointer-events: none;
@@ -247,9 +246,51 @@
 
 /* Each header row animates in on scroll, which gives it a stacking context of
    its own: lift the row holding an open picker above the rows after it. */
-.article-reveal:has(.owner-tag-popover) {
+.article-reveal:has(.owner-tag-popover),
+.article-reveal:has(.owner-settings-popover) {
   position: relative;
   z-index: 50;
+}
+
+/* Article settings: the pickers' floating panel, under the action row's right edge. */
+.owner-settings-popover {
+  @apply absolute right-0 top-[calc(100%+0.5rem)] z-50 w-60 rounded-md border bg-popover p-1 text-popover-foreground shadow-md;
+  @apply animate-in fade-in-0 zoom-in-95 slide-in-from-top-2;
+  transform-origin: top right;
+}
+
+.owner-settings-popover .owner-menu-item {
+  @apply flex w-full cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm outline-none transition-colors [&>svg]:size-4 [&>svg]:shrink-0;
+}
+
+.owner-settings-popover .owner-menu-item:hover,
+.owner-settings-popover .owner-menu-item:focus-visible {
+  @apply bg-accent text-accent-foreground;
+}
+
+.owner-settings-popover .owner-menu-item[data-danger] {
+  @apply text-destructive;
+}
+
+.owner-settings-popover .owner-menu-item[data-danger]:hover,
+.owner-settings-popover .owner-menu-item[data-danger]:focus-visible {
+  @apply bg-destructive/10 text-destructive;
+}
+
+.owner-settings-popover .owner-menu-separator {
+  @apply -mx-1 my-1 h-px bg-border;
+}
+
+.owner-settings-popover .owner-menu-row {
+  @apply flex items-center gap-2 px-2 py-1 text-sm text-muted-foreground [&>svg]:size-4 [&>svg]:shrink-0;
+}
+
+.owner-settings-popover .owner-menu-row input {
+  @apply h-8 min-w-0 flex-1 rounded-sm border-0 border-b bg-transparent px-0 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary;
+}
+
+.owner-settings-popover .owner-menu-link {
+  @apply ml-auto shrink-0 rounded-sm px-1.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground;
 }
 
 /* Deletable rows: a bin on the right of the row under the pointer. */
@@ -340,7 +381,7 @@
   border-radius: 0.75rem;
   background: hsl(var(--secondary) / 0.35);
   color: hsl(var(--muted-foreground));
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   animation: owner-fade-in 160ms ease-out;
   transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
 }
@@ -365,7 +406,7 @@
   border-radius: inherit;
   background: hsl(var(--foreground) / 0.28);
   color: hsl(var(--background));
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   pointer-events: none;
   animation: owner-fade-in 160ms ease-out;
 }
@@ -451,8 +492,7 @@
   border-radius: 9999px;
   padding: 0 0.7rem;
   color: var(--graphite-soft);
-  font-size: 0.72rem;
-  letter-spacing: 0.04em;
+  font-size: 0.75rem;
   transition: background 160ms ease, color 160ms ease, box-shadow 160ms ease;
 }
 
@@ -492,6 +532,13 @@
   font-variation-settings: 'opsz' 16;
 }
 
+/* The opening paragraph, as the reading page sets it (.markdown-body > p:first-child). */
+.owner-markdown-source .owner-lead-line {
+  color: var(--graphite);
+  font-size: 1.03em;
+  line-height: 1.82;
+}
+
 .owner-split-preview {
   border-left: 1px solid var(--hairline);
   padding-left: 2rem;
@@ -527,7 +574,7 @@
   border-radius: 0.45rem;
   padding: 0.35rem 0.9rem;
   color: hsl(var(--muted-foreground));
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   transition: background 160ms ease, color 160ms ease;
 }
 
@@ -552,4 +599,12 @@
    ancestor of the editor breaks the bar the same way. */
 [data-owner-editing] .article-enter {
   animation-fill-mode: backwards;
+}
+
+/* The preview re-renders while typing: its blocks stay put instead of
+   replaying the reading page's scroll-in reveal. */
+.owner-preview .markdown-body > * {
+  animation: none;
+  opacity: 1;
+  transform: none;
 }

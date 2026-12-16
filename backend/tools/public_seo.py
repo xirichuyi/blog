@@ -40,8 +40,9 @@ def article_body(post):
     if post.get('status')!=1:raise ValueError('Not published')
     body=f'<article><h1>{esc(post["title"])}</h1><p><time datetime="{esc(post["created_at"])}">{esc(post["created_at"][:10])}</time> · {esc(post.get("category_name") or "文章")}</p>'
     if post.get('locked'):return body+f'<p>{LOCKED}</p></article>'
-    # Match the frontend's disabled raw HTML; reject unsafe Markdown URL schemes.
-    md=MarkdownIt('commonmark',{'html':False}).enable('table').enable('strikethrough')
+    # Match the frontend: raw HTML disabled, unsafe URL schemes rejected, and a
+    # single newline inside a paragraph is a line break (remark-breaks).
+    md=MarkdownIt('commonmark',{'html':False,'breaks':True}).enable('table').enable('strikethrough')
     return body+md.render(post.get('content') or '')+'</article>'
 def enrich(shell,path):
     nav='<nav aria-label="站点导航"><a href="/">首页</a> · <a href="/articles">文章归档</a> · <a href="/projects">在线工具与项目</a> · <a href="/about">关于</a></nav>'

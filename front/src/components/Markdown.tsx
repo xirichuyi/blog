@@ -11,6 +11,7 @@ import PhotoSwipeLightbox from 'photoswipe/lightbox'
 import 'photoswipe/style.css'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import remarkBreaks from 'remark-breaks'
 import rehypeSlug from 'rehype-slug'
 import { PrismLight as SyntaxHighlighter } from 'react-syntax-highlighter'
 import { oneDark, oneLight } from 'react-syntax-highlighter/dist/esm/styles/prism'
@@ -623,7 +624,9 @@ export const Markdown = memo(function Markdown({ content, className, enableLight
   return (
     <div ref={markdownRef} className={cn('markdown-body prose max-w-none', className)}>
       <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
+        // A line in the source is a line on the page, as in the editor: a single
+        // newline inside a paragraph is a line break, not a space.
+        remarkPlugins={[remarkGfm, remarkBreaks]}
         rehypePlugins={[rehypeSlug]}
         components={components}
       >

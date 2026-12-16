@@ -188,14 +188,11 @@ test('leaving immediately flushes the latest draft', async ({ page }) => {
   await setup(page)
   page.on('dialog', dialog => { throw new Error(`native dialog: ${dialog.message()}`) })
   await page.getByRole('textbox', { name: '文章标题' }).fill('离开前最后输入')
+  // Unsaved changes: leaving does not ask; a note says they are kept on this device.
   await page.getByRole('button', { name: '退出编辑' }).click()
-  // Unsaved changes: the site's own dialog asks first; "继续编辑" keeps everything.
-  const ask = page.getByRole('alertdialog', { name: '退出编辑？' })
-  await ask.getByRole('button', { name: '继续编辑' }).click()
-  await expect(page.getByRole('textbox', { name: '文章标题' })).toHaveValue('离开前最后输入')
-  await page.getByRole('button', { name: '退出编辑' }).click()
-  await ask.getByRole('button', { name: '退出编辑' }).click()
   await expect(page.getByRole('textbox', { name: 'Markdown 原文' })).toHaveCount(0)
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
+  await expect(page.getByText('修改还没保存，已暂存在本机')).toBeVisible()
   const draft = await page.evaluate(() => JSON.parse(localStorage.getItem('chuyi:post-draft:42') || 'null'))
   expect(draft.title).toBe('离开前最后输入')
 })
@@ -529,10 +526,11 @@ test('a mistaken category or tag is deleted from the picker, after saying what i
   await page.getByRole('option', { name: '错字标签' }).click()
   await expect(page.locator('.owner-tag', { hasText: '错字标签' })).toBeVisible()
   await page.getByRole('option', { name: 'Rust' }).hover()
+  // A tag no article uses goes at once, without a confirmation.
   await page.getByRole('button', { name: '删除标签 Rust' }).click()
-  await expect(page.getByText('没有文章在用。')).toBeVisible()
-  await page.getByRole('button', { name: '删除', exact: true }).click()
   await expect(page.getByRole('option', { name: 'Rust' })).toHaveCount(0)
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
+  await expect(page.getByText('已删除标签「Rust」')).toBeVisible()
   await expect(page.locator('.owner-tag', { hasText: '错字标签' })).toBeVisible()
 
   expect(deleted).toEqual(['DELETE /api/admin/categories/5', 'DELETE /api/admin/tags/7'])
@@ -598,4 +596,88 @@ test('the signed-in owner reads a locked article without its password', async ({
   await page.goto('/article/43')
   await expect(page.getByText('只有密码才能看到的正文')).toBeVisible({ timeout: 15000 })
   await expect(page.getByRole('textbox', { name: '访问密码' })).toHaveCount(0)
+})
+
+test('the opening paragraph keeps its reading size and ink while editing', async ({ page }) => {
+  const content = '第一段是导语，阅读时比正文稍大，用墨色。\n第二行仍属于导语。\n\n第二段是普通正文。'
+  await page.route('**/api/**', route => {
+    const path = new URL(route.request().url()).pathname
+    let data: unknown = []
+    if (path === '/api/auth/session') data = { name: 'Owner', email: 'owner@example.com' }
+    if (path === '/api/posts/44/adjacent') data = {}
+    if (path === '/api/posts/44' || path === '/api/admin/posts/44') data = { id: 44, title: '导语', content, status: 1, tags: [], created_at: '2026-01-01T00:00:00Z' }
+    return route.fulfill({ json: { code: 200, message: 'ok', data } })
+  })
+  const style = (el: Element) => { const c = getComputedStyle(el); return [c.fontSize, c.color, c.lineHeight].join(' ') }
+  await page.goto('/article/44')
+  const lead = page.locator('.article-read-body p').first()
+  await expect(lead).toBeVisible({ timeout: 15000 })
+  const readLead = await lead.evaluate(style)
+  const readBody = await page.locator('.article-read-body p').nth(1).evaluate(style)
+  await page.getByRole('button', { name: 'Edit article' }).click()
+  const lines = page.locator('.cm-line')
+  await expect(lines.first()).toBeVisible()
+  expect(await lines.nth(0).evaluate(style)).toBe(readLead)
+  expect(await lines.nth(1).evaluate(style)).toBe(readLead)
+  expect(await lines.nth(3).evaluate(style)).toBe(readBody)
+})
+
+test('line breaks in a pasted post stay line breaks', async ({ page }) => {
+  await setup(page)
+  const html = `<meta charset="utf-8"><div class="cooked"><p>别再对 codex 说“修复这个 bug”了。<br>
+别再对 codex 说“让它能用”了。<br>
+不如复制这 7 条提示词<br></p>
+<p>2. 证明这个 bug 确实存在<br>
+“写一个能复现这个 bug 的失败测试。”</p></div>`
+  const plain = '别再对 codex 说“修复这个 bug”了。\n别再对 codex 说“让它能用”了。\n不如复制这 7 条提示词\n\n2. 证明这个 bug 确实存在\n“写一个能复现这个 bug 的失败测试。”'
+  const source = await pasteInto(page, html, plain)
+  // Each <br> is a Markdown hard break; the one closing a paragraph adds nothing.
+  expect(source).toContain('别再对 codex 说“修复这个 bug”了。  \n别再对 codex 说“让它能用”了。  \n不如复制这 7 条提示词\n')
+  expect(source).toContain('存在  \n“写一个')
+  expect(source).not.toContain('')
+  await page.getByRole('button', { name: '预览', exact: true }).click()
+  const preview = page.locator('.owner-preview .markdown-body')
+  await expect(preview.locator('p').first().locator('br')).toHaveCount(2)
+  await expect(preview.locator('p').nth(1).locator('br')).toHaveCount(1)
+})
+
+test('a line in the source is a line on the reading page, as in the editor', async ({ page }) => {
+  const content = '完整功能清单\n一、多账号与集群治理\n批量导入 & 自动补全\n\n第二段'
+  await page.route('**/api/**', route => {
+    const path = new URL(route.request().url()).pathname
+    if (path === '/api/auth/session') return route.fulfill({ status: 401, json: { code: 401, message: 'unauthorized', data: null } })
+    const data = path === '/api/posts/45' ? { id: 45, title: '换行', content, status: 1, tags: [], created_at: '2026-01-01T00:00:00Z' } : path.endsWith('/adjacent') ? {} : []
+    return route.fulfill({ json: { code: 200, message: 'ok', data } })
+  })
+  await page.goto('/article/45')
+  const first = page.locator('.article-read-body p').first()
+  await expect(first).toBeVisible({ timeout: 15000 })
+  await expect(first.locator('br')).toHaveCount(2)
+  expect(await first.evaluate((p) => p.innerText.split('\n'))).toEqual(['完整功能清单', '一、多账号与集群治理', '批量导入 & 自动补全'])
+  await expect(page.locator('.article-read-body p')).toHaveCount(2)
+})
+
+test('article settings open in a small panel: who can see it, a password, delete', async ({ page }) => {
+  const { payloads } = await setup(page)
+  await page.getByRole('button', { name: '文章设置' }).click()
+  const panel = page.getByRole('group', { name: '文章设置' })
+  await expect(panel).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(panel.getByRole('radio', { name: '公开' })).toHaveAttribute('aria-checked', 'true')
+  await panel.getByRole('radio', { name: '仅自己可见' }).click()
+  await expect(page.locator('.owner-status-mark')).toHaveText('仅自己可见')
+  await panel.getByRole('button', { name: '随机' }).click()
+  await expect(panel.getByRole('textbox', { name: '访问密码' })).toHaveValue(/^\d{6}$/)
+  const password = await panel.getByRole('textbox', { name: '访问密码' }).inputValue()
+  await page.keyboard.press('Escape')
+  await expect(panel).toHaveCount(0)
+  await page.getByRole('button', { name: '保存草稿' }).click()
+  await expect.poll(() => payloads.length).toBe(1)
+  expect(payloads[0]).toMatchObject({ status: 0, password })
+
+  // Deleting still asks, in the site's confirmation dialog.
+  await page.getByRole('button', { name: '文章设置' }).click()
+  await panel.getByRole('button', { name: '删除文章' }).click()
+  await expect(panel).toHaveCount(0)
+  await expect(page.getByRole('alertdialog')).toContainText('永久删除')
 })

@@ -11,8 +11,8 @@ import { cn } from '@/lib/utils'
 
 type Filter = { type: 'category' | 'tag' | null; value: string | null }
 
-/** What the owner sees beside an unpublished title. */
-const UNPUBLISHED: Record<number, string> = { [POST_STATUS.Draft]: '草稿', [POST_STATUS.Private]: '私密' }
+/** What the owner sees beside an unpublished title; drafts and private posts alike are only theirs to see. */
+const UNPUBLISHED: Record<number, string> = { [POST_STATUS.Draft]: '仅自己可见', [POST_STATUS.Private]: '仅自己可见' }
 
 type ListedArticle = Article & { status?: number }
 

@@ -31,7 +31,8 @@ export function ArticleColumn({
     <>
       <div className="article-actions article-reveal mb-8 flex min-h-8 items-center justify-between gap-2">
         <div className="min-w-0">{status}</div>
-        <div className="flex shrink-0 items-center gap-1">{actions}</div>
+        {/* Positioned, so a panel opened from an action aligns with the row's right edge. */}
+        <div className="relative flex shrink-0 items-center gap-1">{actions}</div>
       </div>
 
       <div className="article-kicker article-reveal mb-5 flex flex-wrap items-center gap-x-3 gap-y-1">
