@@ -1,0 +1,546 @@
+/* Owner editing controls. Loaded with the editors, never for visitors.
+   They borrow the reading page's hairlines, type and chips so that editing
+   reads as the same page with a few things made touchable. */
+
+/* ---------- title ---------- */
+
+.owner-title-field {
+  field-sizing: content;
+  display: block;
+  width: 100%;
+  resize: none;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  outline: none;
+  caret-color: var(--sage-deep);
+}
+
+.owner-title-field::placeholder {
+  color: var(--graphite-soft);
+  opacity: 0.35;
+}
+
+/* ---------- kicker ---------- */
+
+.owner-inline-select {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  width: auto;
+  height: auto;
+  gap: 0.3rem;
+  border: 0;
+  border-radius: 0.25rem;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  box-shadow: none;
+  transition: color 160ms ease;
+}
+
+.owner-inline-select[data-empty='true'] {
+  color: hsl(var(--muted-foreground) / 0.75);
+}
+
+.owner-inline-select:hover,
+.owner-inline-select[aria-expanded='true'] {
+  color: var(--graphite);
+}
+
+.owner-inline-select:focus-visible {
+  outline: 2px solid hsl(var(--ring) / 0.5);
+  outline-offset: 3px;
+}
+
+.owner-inline-select svg {
+  width: 0.7rem;
+  height: 0.7rem;
+  opacity: 0.6;
+}
+
+.owner-status-mark {
+  border: 1px solid hsl(var(--primary) / 0.3);
+  border-radius: 9999px;
+  padding: 0.05rem 0.5rem;
+  color: hsl(var(--primary));
+  letter-spacing: 0.08em;
+}
+
+/* ---------- action row ---------- */
+
+.owner-save-state {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border: 1px solid hsl(var(--border) / 0.7);
+  border-radius: 9999px;
+  background: hsl(var(--background) / 0.82);
+  padding: 0.3rem 0.75rem;
+  color: var(--graphite-soft);
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  backdrop-filter: blur(12px);
+  opacity: 0.55;
+  pointer-events: none;
+  transition: opacity 240ms ease;
+}
+
+/* Saved and idle, it steps back; changes or work in progress bring it forward. */
+.owner-save-state[data-state='dirty'],
+.owner-save-state[data-state='busy'] {
+  opacity: 1;
+}
+
+.owner-save-state::before {
+  width: 0.4rem;
+  height: 0.4rem;
+  flex: none;
+  border-radius: 9999px;
+  background: var(--sage);
+  content: '';
+  transition: background 200ms ease;
+}
+
+.owner-save-state[data-state='dirty']::before {
+  background: #c9963b;
+}
+
+.owner-save-state[data-state='busy']::before {
+  background: var(--sage);
+  animation: owner-pulse 1s ease-in-out infinite;
+}
+
+.owner-save-state .owner-count {
+  border-left: 1px solid hsl(var(--border));
+  padding-left: 0.45rem;
+  opacity: 0.7;
+}
+
+@keyframes owner-pulse {
+  50% { opacity: 0.25; }
+}
+
+/* Phones: above the editor toolbar fixed at the bottom. */
+@media (max-width: 767px) {
+  .owner-save-state {
+    right: 0.75rem;
+    bottom: calc(3.5rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* Split view needs the width; phones get source and preview. */
+@media (max-width: 767px) {
+  .owner-editor-modes button[data-wide-only] {
+    display: none;
+  }
+}
+
+/* ---------- tags ---------- */
+
+/* Same chip as the reading page, with a remove mark that appears on hover. */
+.owner-tag {
+  gap: 0.15rem;
+  padding-right: 0.3rem;
+}
+
+.owner-tag button {
+  display: grid;
+  margin-right: -0.1rem;
+  border-radius: 9999px;
+  padding: 0.1rem;
+  color: var(--graphite-soft);
+  opacity: 0.55;
+  transition: opacity 160ms ease, background 160ms ease;
+}
+
+.owner-tag:hover button,
+.owner-tag button:focus-visible {
+  opacity: 1;
+}
+
+.owner-tag button:hover {
+  background: hsl(var(--secondary));
+}
+
+.article-tags > .owner-add-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  border: 1px dashed var(--hairline);
+  border-radius: 0.375rem;
+  padding: 0.125rem 0.55rem;
+  color: var(--graphite-soft);
+  opacity: 0.75;
+  transition: opacity 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.article-tags > .owner-add-pill:hover,
+.article-tags > .owner-add-pill[aria-expanded='true'] {
+  border-color: hsl(var(--primary) / 0.45);
+  color: hsl(var(--primary));
+  opacity: 1;
+}
+
+/* Tag and category pickers share the surface and items of the site's
+   DropdownMenu (components/ui/dropdown-menu.tsx), with a search field on top. */
+.owner-tag-popover {
+  @apply absolute left-0 top-[calc(100%+0.5rem)] z-50 w-[min(16rem,100%)] overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md;
+  @apply animate-in fade-in-0 zoom-in-95 slide-in-from-top-2;
+  transform-origin: top left;
+}
+
+.owner-tag-popover input {
+  @apply mb-1 h-8 w-full rounded-sm border-0 border-b bg-transparent px-2 text-sm outline-none placeholder:text-muted-foreground;
+}
+
+.owner-tag-popover ul {
+  @apply max-h-56 overflow-y-auto overscroll-contain;
+  /* The thin hairline scrollbar the article sidebar uses. */
+  scrollbar-color: var(--hairline) transparent;
+  scrollbar-width: thin;
+}
+
+.owner-tag-popover ul::-webkit-scrollbar {
+  width: 6px;
+}
+
+.owner-tag-popover ul::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background: var(--hairline);
+}
+
+.owner-tag-popover li > button[role='option'] {
+  @apply relative flex w-full cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm outline-none transition-colors [&>svg]:size-4 [&>svg]:shrink-0;
+}
+
+.owner-tag-popover li > button[role='option'][data-active='true'] {
+  @apply bg-accent text-accent-foreground;
+}
+
+.owner-tag-popover li > button[data-muted] {
+  @apply text-muted-foreground;
+}
+
+.owner-tag-popover .owner-empty {
+  @apply px-2 py-1.5 text-xs text-muted-foreground;
+}
+
+.owner-category-popover {
+  left: -0.5rem;
+  width: 14rem;
+  /* The kicker is set in small capitals; the list reads as normal text. */
+  font-family: var(--font-body);
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+/* Each header row animates in on scroll, which gives it a stacking context of
+   its own: lift the row holding an open picker above the rows after it. */
+.article-reveal:has(.owner-tag-popover) {
+  position: relative;
+  z-index: 50;
+}
+
+/* Deletable rows: a bin on the right of the row under the pointer. */
+.owner-term-row {
+  position: relative;
+}
+
+.owner-term-row > button[role='option'] {
+  padding-right: 2.25rem;
+}
+
+.owner-term-check {
+  margin-left: auto;
+}
+
+.owner-term-delete {
+  @apply absolute right-1 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-sm text-muted-foreground opacity-0 transition-[opacity,color,background-color];
+}
+
+.owner-term-delete svg {
+  @apply size-3.5;
+}
+
+.owner-term-row:hover .owner-term-delete,
+.owner-term-delete:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .owner-term-delete {
+    opacity: 0.6;
+  }
+}
+
+.owner-term-delete:hover {
+  @apply bg-destructive/10 text-destructive;
+}
+
+/* ---------- cover ---------- */
+
+.owner-cover-actions {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  display: flex;
+  gap: 0.4rem;
+  opacity: 0;
+  transform: translateY(-2px);
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.owner-cover:hover .owner-cover-actions,
+.owner-cover:focus-within .owner-cover-actions {
+  opacity: 1;
+  transform: none;
+}
+
+@media (hover: none) {
+  .owner-cover-actions {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.owner-cover-actions button {
+  background: hsl(var(--background) / 0.85);
+  backdrop-filter: blur(10px);
+}
+
+.owner-cover-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: hsl(var(--background) / 0.45);
+  backdrop-filter: blur(2px);
+}
+
+/* Cover drops: a zone where the cover will sit, shown while an image is dragged. */
+.owner-cover-dropzone {
+  display: flex;
+  width: 100%;
+  height: 11rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 1.5px dashed hsl(var(--border));
+  border-radius: 0.75rem;
+  background: hsl(var(--secondary) / 0.35);
+  color: hsl(var(--muted-foreground));
+  font-size: 0.82rem;
+  animation: owner-fade-in 160ms ease-out;
+  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+}
+
+.owner-cover-dropzone svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.owner-cover-dropzone[data-drop-over] {
+  border-color: hsl(var(--primary) / 0.7);
+  background: hsl(var(--primary) / 0.07);
+  color: hsl(var(--primary));
+}
+
+.owner-cover-drop-hint {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 1.5px dashed hsl(var(--background) / 0.85);
+  border-radius: inherit;
+  background: hsl(var(--foreground) / 0.28);
+  color: hsl(var(--background));
+  font-size: 0.85rem;
+  pointer-events: none;
+  animation: owner-fade-in 160ms ease-out;
+}
+
+.owner-cover[data-drop-over] .owner-cover-drop-hint {
+  background: hsl(var(--primary) / 0.5);
+}
+
+@keyframes owner-fade-in {
+  from { opacity: 0; }
+}
+
+/* ---------- Markdown editor ---------- */
+
+.owner-editor-surface {
+  background: transparent;
+}
+
+.owner-editor-toolbar {
+  position: fixed;
+  z-index: 50;
+  top: var(--mobile-toolbar-top);
+  right: 0;
+  left: 0;
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.35rem;
+  overflow-x: auto;
+  border-top: 1px solid hsl(var(--border) / 0.8);
+  background: hsl(var(--background) / 0.92);
+  padding: 0.25rem 0.5rem;
+  backdrop-filter: blur(16px) saturate(1.2);
+  scrollbar-width: none;
+}
+
+.owner-editor-toolbar::-webkit-scrollbar {
+  display: none;
+}
+
+.owner-editor-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.05rem;
+}
+
+.owner-editor-toolbar[data-mode='preview'] .owner-editor-tools {
+  display: none;
+}
+
+.owner-editor-tools button {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.55rem;
+  color: var(--graphite-soft);
+}
+
+.owner-editor-tools button:hover:not(:disabled) {
+  background: hsl(var(--secondary));
+  color: var(--graphite);
+}
+
+.owner-editor-tools > span {
+  height: 1rem;
+  margin-inline: 0.3rem;
+  opacity: 0.7;
+}
+
+.owner-editor-modes {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  border-radius: 9999px;
+  background: hsl(var(--secondary) / 0.75);
+  padding: 2px;
+}
+
+.owner-editor-modes button {
+  display: inline-flex;
+  height: 1.7rem;
+  align-items: center;
+  border-radius: 9999px;
+  padding: 0 0.7rem;
+  color: var(--graphite-soft);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  transition: background 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+
+.owner-editor-modes button[aria-pressed='true'] {
+  background: hsl(var(--background));
+  box-shadow: 0 1px 3px hsl(var(--foreground) / 0.1);
+  color: var(--graphite);
+}
+
+@media (min-width: 768px) {
+  /* A quiet floating bar that follows the writing, instead of full-width rules. */
+  .owner-editor-toolbar {
+    position: sticky;
+    top: 0.75rem;
+    z-index: 40;
+    right: auto;
+    left: auto;
+    min-height: 0;
+    overflow: visible;
+    border: 1px solid hsl(var(--border) / 0.7);
+    border-radius: 0.9rem;
+    background: hsl(var(--background) / 0.82);
+    padding: 0.25rem;
+    box-shadow: 0 10px 30px -22px hsl(var(--foreground) / 0.45);
+  }
+
+  .owner-editor-modes {
+    order: 2;
+    margin-left: auto;
+  }
+}
+
+.owner-markdown-source {
+  color: var(--graphite-soft);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-variation-settings: 'opsz' 16;
+}
+
+.owner-split-preview {
+  border-left: 1px solid var(--hairline);
+  padding-left: 2rem;
+}
+
+.owner-editor-bubble {
+  display: flex;
+  align-items: center;
+  gap: 0.1rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: 0.35rem;
+  background: hsl(var(--popover) / 0.96);
+  padding: 0.18rem;
+  box-shadow: 0 8px 24px hsl(var(--foreground) / 0.08);
+  backdrop-filter: blur(12px);
+}
+
+.owner-editor-body {
+  background: transparent;
+}
+
+/* ---------- settings dialog ---------- */
+
+.owner-segment {
+  display: inline-flex;
+  gap: 2px;
+  border-radius: 0.6rem;
+  background: hsl(var(--secondary) / 0.8);
+  padding: 3px;
+}
+
+.owner-segment button {
+  border-radius: 0.45rem;
+  padding: 0.35rem 0.9rem;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.8rem;
+  transition: background 160ms ease, color 160ms ease;
+}
+
+.owner-segment button[aria-pressed='true'] {
+  background: hsl(var(--background));
+  box-shadow: 0 1px 3px hsl(var(--foreground) / 0.1);
+  color: hsl(var(--foreground));
+}
+
+/* While editing, the Dock steps aside: on small screens the editor toolbar
+   takes the bottom edge. It fades like focus mode instead of vanishing. */
+[data-owner-editing] .site-chrome,
+[data-owner-editing] [data-dock-bar] {
+  opacity: 0;
+  pointer-events: none;
+}

@@ -95,14 +95,14 @@ export interface ChangelogEntry {
   updated_at: string
 }
 
-interface RawPost {
+export interface RawPost {
   id: number
   title: string
   content?: string
   excerpt?: string
-  cover_url?: string
-  category_name?: string
-  category_id?: number
+  cover_url?: string | null
+  category_name?: string | null
+  category_id?: number | null
   status: number
   locked?: boolean
   created_at: string
@@ -155,7 +155,7 @@ function cleanExcerpt(s?: string): string {
   return (s ?? '').replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim()
 }
 
-function toArticle(post: RawPost): Article {
+export function toArticle(post: RawPost): Article {
   const content = post.content || ''
   return {
     id: String(post.id),
@@ -167,7 +167,7 @@ function toArticle(post: RawPost): Article {
     updatedAt: post.updated_at,
     category: post.category_name || 'Uncategorized',
     tags: tagNames(post.tags),
-    coverImage: imageUrl(post.cover_url),
+    coverImage: imageUrl(post.cover_url ?? undefined),
     locked: Boolean(post.locked),
   }
 }
@@ -314,4 +314,18 @@ export function bookFileContentUrl(file: BookFile): string {
 
 export async function listChangelog(): Promise<ChangelogEntry[]> {
   return apiRequest<ChangelogEntry[]>('/changelog')
+}
+
+export interface Project {
+  id: number
+  name: string
+  description: string
+  /** A site path such as /tools/2fa, an http(s) URL, or empty. */
+  url: string
+  tags: string[]
+  sort_order: number
+}
+
+export async function listProjects(signal?: AbortSignal): Promise<Project[]> {
+  return apiRequest<Project[]>('/projects', { signal })
 }

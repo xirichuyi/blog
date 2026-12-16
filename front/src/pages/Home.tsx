@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Mail, Github, Send, Linkedin } from 'lucide-react'
 import {
@@ -10,6 +10,7 @@ import {
   type HealthStatus,
 } from '@/services/api'
 import { HoverList } from '@/components/HoverList'
+import { OwnerAvatar } from '@/components/layout/OwnerAvatar'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
@@ -20,6 +21,27 @@ const CONTACTS = [
   { label: 'Telegram', icon: Send, href: 'https://t.me/xrcy97' },
   { label: 'LinkedIn', icon: Linkedin, href: 'https://www.linkedin.com/in/%E5%88%9D%E4%B8%80-%E6%98%94%E6%97%A5-223012366/' },
 ]
+
+// The comment widget lives at the end of the page; load it only as the reader nears it.
+const GiscusComments = lazy(() => import('@/components/giscus/GiscusComments').then((module) => ({ default: module.GiscusComments })))
+
+function useNearViewport<T extends Element>(margin = '600px') {
+  const ref = useRef<T>(null)
+  const [near, setNear] = useState(() => window.location.hash === '#guestbook')
+  useEffect(() => {
+    const element = ref.current
+    if (near || !element) return
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        setNear(true)
+        observer.disconnect()
+      }
+    }, { rootMargin: margin })
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [margin, near])
+  return [ref, near] as const
+}
 
 function fmtUptime(s?: number) {
   if (!s) return '—'
@@ -50,6 +72,7 @@ export default function Home() {
     [about]
   )
   const online = health?.status === 'healthy'
+  const [guestbookRef, guestbookNear] = useNearViewport<HTMLElement>()
 
   return (
     <div className="mx-auto max-w-2xl px-6 py-16 sm:py-24">
@@ -58,10 +81,12 @@ export default function Home() {
       <header className="home-intro">
         <p className="literary-kicker mb-7">一隅 · 文字与生活</p>
         <div className="home-avatar-frame">
-          <Avatar className="size-20 border border-border/70 sm:size-24">
-            {about?.photoUrl && <AvatarImage src={about.photoUrl} alt={about.title} />}
-            <AvatarFallback className="text-3xl">{about?.title?.[0] ?? 'C'}</AvatarFallback>
-          </Avatar>
+          <OwnerAvatar onProfileSaved={() => getAbout().then(setAbout).catch(() => {})}>
+            <Avatar className="size-20 border border-border/70 sm:size-24">
+              {about?.photoUrl && <AvatarImage src={about.photoUrl} alt={about.title} />}
+              <AvatarFallback className="text-3xl">{about?.title?.[0] ?? 'C'}</AvatarFallback>
+            </Avatar>
+          </OwnerAvatar>
         </div>
 
         <h1 className="literary-title mt-7 text-2xl">{about?.title ?? "chuyi's blog"}</h1>
@@ -129,10 +154,25 @@ export default function Home() {
         )}
       </section>
 
+      {/* Guestbook: kept with the rest of the home page instead of a tab of its own. */}
+      <section id="guestbook" ref={guestbookRef} className="mt-24 scroll-mt-10" aria-labelledby="guestbook-title">
+        <h2 id="guestbook-title" className="literary-kicker mb-6">GUESTBOOK · 来信</h2>
+        <div className="min-h-40">
+          {guestbookNear && (
+            <Suspense fallback={null}>
+              <GiscusComments
+                term="guestbook"
+                title="写下留言"
+                description="使用 GitHub 登录后，可以留言或回应其他人的文字。"
+              />
+            </Suspense>
+          )}
+        </div>
+      </section>
+
       <nav className="mt-24 flex flex-wrap justify-center gap-x-6 gap-y-2 border-t border-border/70 pt-7 text-xs text-muted-foreground" aria-label="更多内容">
         <Link to="/books" className="transition-colors hover:text-primary">书架</Link>
         <Link to="/changelog" className="transition-colors hover:text-primary">更新日志</Link>
-        <Link to="/guestbook" className="transition-colors hover:text-primary">留言簿</Link>
         <a href="/rss.xml" className="transition-colors hover:text-primary">RSS</a>
       </nav>
     </div>

@@ -24,7 +24,7 @@
   letter-spacing: 0.04em;
 }
 
-.library-header > p:last-child {
+.library-header > p:not(:first-child) {
   margin-top: 0.4rem;
   color: hsl(var(--muted-foreground));
   font-size: 0.875rem;

@@ -1,19 +1,27 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { Pencil } from 'lucide-react'
+import { useAdminAuth } from '@/providers/admin-auth'
 import { Helmet } from 'react-helmet-async'
 import { getAbout, type About as AboutData } from '@/services/api'
 import { Markdown } from '@/components/Markdown'
 import { PageLoading } from '@/components/PageLoading'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 
+const AboutEditDialog = lazy(() => import('@/components/owner/AboutEditDialog'))
+
 export default function About() {
   const [data, setData] = useState<AboutData | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
+  const { session } = useAdminAuth()
+  const [editOpen, setEditOpen] = useState(false)
+
+  const load = useCallback(() => {
     getAbout()
       .then(setData)
       .catch((e) => setError(String(e)))
   }, [])
+  useEffect(load, [load])
 
   if (error) {
     return <div className="container py-24 text-center text-sm text-destructive">Failed to load: {error}</div>
@@ -37,8 +45,19 @@ export default function About() {
         <div>
           <h1 className="literary-title text-3xl">{data.title}</h1>
           <p className="mt-2 text-lg text-muted-foreground">{data.subtitle}</p>
+          {session && (
+            <button type="button" className="owner-text-action mt-3" onClick={() => setEditOpen(true)}>
+              <Pencil className="size-3.5" /> 编辑
+            </button>
+          )}
         </div>
       </div>
+
+      {session && (
+        <Suspense fallback={null}>
+          <AboutEditDialog open={editOpen} onOpenChange={setEditOpen} onSaved={load} />
+        </Suspense>
+      )}
 
       {data.content && (
         <div className="mt-10">

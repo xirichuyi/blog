@@ -5,6 +5,7 @@ pub mod category_service;
 pub mod changelog_service;
 pub mod epub_service;
 pub mod post_service;
+pub mod project_service;
 pub mod tag_service;
 
 pub use about_service::AboutService;
@@ -13,6 +14,7 @@ pub use book_service::BookService;
 pub use category_service::CategoryService;
 pub use changelog_service::ChangelogService;
 pub use post_service::PostService;
+pub use project_service::ProjectService;
 pub use tag_service::TagService;
 
 use crate::database::Database;
@@ -30,6 +32,7 @@ pub struct Services {
     pub book: Arc<BookService>,
     pub epub: Arc<epub_service::EpubService>,
     pub changelog: Arc<ChangelogService>,
+    pub project: Arc<ProjectService>,
 }
 
 impl Services {
@@ -50,6 +53,7 @@ impl Services {
             epub: Arc::new(epub_service::EpubService::new(r2_storage.clone())),
             book: Arc::new(BookService::new(database.clone(), r2_storage)),
             changelog: Arc::new(ChangelogService::new(database.clone())),
+            project: Arc::new(ProjectService::new(database.clone())),
         }
     }
 }

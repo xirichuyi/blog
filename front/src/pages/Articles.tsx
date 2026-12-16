@@ -1,12 +1,28 @@
 import { HoverSurface } from '@/components/HoverSurface'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Lock } from 'lucide-react'
-import { listArticles, getCategories, getTags, type Article, type Category, type Tag } from '@/services/api'
+import { Lock, PenLine } from 'lucide-react'
+import { listArticles, getCategories, getTags, toArticle, type Article, type Category, type Tag } from '@/services/api'
+import { adminListPosts, POST_STATUS } from '@/services/admin'
+import { useAdminAuth } from '@/providers/admin-auth'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 
 type Filter = { type: 'category' | 'tag' | null; value: string | null }
+
+/** What the owner sees beside an unpublished title. */
+const UNPUBLISHED: Record<number, string> = { [POST_STATUS.Draft]: '草稿', [POST_STATUS.Private]: '私密' }
+
+type ListedArticle = Article & { status?: number }
+
+/** The owner's list includes drafts and private posts; visitors get the published ones. */
+async function loadArticles(owner: boolean): Promise<ListedArticle[]> {
+  if (!owner) return (await listArticles({ pageSize: 500 })).articles
+  const posts = await adminListPosts()
+  return posts
+    .filter((post) => post.status !== POST_STATUS.Deleted)
+    .map((post) => ({ ...toArticle(post), status: post.status }))
+}
 
 /** 归档左栏日期:MM-DD。 */
 function monthDay(raw?: string) {
@@ -34,20 +50,26 @@ function Pill({ active, onClick, children }: { active: boolean; onClick: () => v
 }
 
 export default function Articles() {
-  const [all, setAll] = useState<Article[] | null>(null)
+  const { loading: authLoading, session } = useAdminAuth()
+  const owner = Boolean(session)
+  const [all, setAll] = useState<ListedArticle[] | null>(null)
   const [cats, setCats] = useState<Category[]>([])
   const [tags, setTags] = useState<Tag[]>([])
   const [filter, setFilter] = useState<Filter>({ type: null, value: null })
 
   useEffect(() => {
-    Promise.all([listArticles({ pageSize: 500 }), getCategories(), getTags()])
+    if (authLoading) return
+    let cancelled = false
+    Promise.all([loadArticles(owner), getCategories(), getTags()])
       .then(([a, c, t]) => {
-        setAll(a.articles)
+        if (cancelled) return
+        setAll(a)
         setCats(c)
         setTags(t)
       })
-      .catch(() => setAll([]))
-  }, [])
+      .catch(() => !cancelled && setAll([]))
+    return () => { cancelled = true }
+  }, [authLoading, owner])
 
   const filtered = useMemo(() => {
     const l = all ?? []
@@ -57,7 +79,7 @@ export default function Articles() {
   }, [all, filter])
 
   const groups = useMemo(() => {
-    const byYear = new Map<string, Article[]>()
+    const byYear = new Map<string, ListedArticle[]>()
     for (const article of filtered) {
       const year = article.rawDate ? String(new Date(article.rawDate).getFullYear()) : '—'
       const items = byYear.get(year)
@@ -76,6 +98,11 @@ export default function Articles() {
         <p className="literary-kicker">ARCHIVE · 文稿</p>
         <h1>文章归档</h1>
         <p>时间把零散的思绪收拢成页。这里共有 {all?.length ?? 0} 篇文章，可以按分类或标签慢慢翻阅。</p>
+        {owner && (
+          <Link to="/article/new" className="owner-text-action mt-4">
+            <PenLine className="size-3.5" /> 写新文章
+          </Link>
+        )}
       </header>
 
       <div className="mb-8 flex flex-wrap gap-2 border-b border-border/70 pb-6">
@@ -136,6 +163,9 @@ export default function Articles() {
                       <span className="min-w-0 flex-1 truncate text-[15px] text-foreground/60 transition-colors group-hover:text-foreground">
                         {a.title}
                       </span>
+                      {a.status !== undefined && UNPUBLISHED[a.status] && (
+                        <span className="shrink-0 self-center rounded-full border border-primary/30 px-1.5 text-[10px] text-primary">{UNPUBLISHED[a.status]}</span>
+                      )}
                       {a.locked && <Lock className="size-3 shrink-0 self-center text-muted-foreground/70" aria-label="加密文章" />}
                     </Link>
                   </li>

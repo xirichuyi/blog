@@ -122,7 +122,7 @@ pub async fn google_callback(
         Ok(identity) => match issue_session_token(&identity, &state.config.jwt.secret) {
             Ok(token) => {
                 let mut response =
-                    Redirect::to(return_to.as_deref().unwrap_or("/admin")).into_response();
+                    Redirect::to(return_to.as_deref().unwrap_or("/")).into_response();
                 append_cookie(
                     &mut response,
                     session_cookie(&token, &state.config, ADMIN_SESSION_TTL_SECONDS),
@@ -269,19 +269,21 @@ fn build_authorize_url(
     Ok(url)
 }
 
-// Only a canonical reader or admin path may be used as an OAuth destination.
-// Never accept absolute URLs, encoded path separators, fragments or arbitrary
-// query strings.
+// Only a canonical reader or site page path may be used as an OAuth
+// destination. Never accept absolute URLs, encoded path separators, fragments
+// or arbitrary query strings.
 fn sign_in_return_path(value: &str) -> Option<String> {
-    reader_return_path(value).or_else(|| admin_return_path(value))
+    reader_return_path(value).or_else(|| site_return_path(value))
 }
 
-/// An admin page to reopen after the session expired, e.g. `/admin/posts/12`.
-fn admin_return_path(value: &str) -> Option<String> {
+/// The public page the owner signed in from, e.g. `/article/12`; editing
+/// happens in place on the public site.
+fn site_return_path(value: &str) -> Option<String> {
     let valid = value.len() <= 200
-        && (value == "/admin" || value.starts_with("/admin/"))
-        && !value.starts_with("/admin/login")
+        && value.starts_with('/')
         && !value.contains("//")
+        && !value.starts_with("/api")
+        && !value.split('/').any(|segment| segment == "..")
         && value
             .bytes()
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'/' || b == b'-');
@@ -313,15 +315,13 @@ fn reader_return_path(value: &str) -> Option<String> {
 }
 
 fn login_error_redirect(failure: CallbackFailure, return_to: Option<&str>) -> Response {
-    // Admin pages report sign-in errors on the login page; readers stay in place.
-    let target = match return_to.filter(|path| !path.starts_with("/admin")) {
-        Some(path) => format!(
-            "{path}{}auth_error={}",
-            if path.contains('?') { "&" } else { "?" },
-            failure.query_value()
-        ),
-        None => format!("/admin/login?error={}", failure.query_value()),
-    };
+    // Sign-in starts from a public page; report the error back on that page.
+    let path = return_to.unwrap_or("/");
+    let target = format!(
+        "{path}{}auth_error={}",
+        if path.contains('?') { "&" } else { "?" },
+        failure.query_value()
+    );
     let mut response = Redirect::to(&target).into_response();
     prevent_caching(&mut response);
     response
@@ -421,20 +421,19 @@ mod tests {
     }
 
     #[test]
-    fn admin_sign_in_returns_to_the_page_that_expired() {
-        assert_eq!(
-            sign_in_return_path("/admin/posts/12").as_deref(),
-            Some("/admin/posts/12")
-        );
-        assert!(sign_in_return_path("/admin").is_some());
+    fn sign_in_returns_to_the_public_page_it_started_from() {
+        for path in ["/", "/article/12", "/article/new", "/projects", "/books"] {
+            assert_eq!(sign_in_return_path(path).as_deref(), Some(path));
+        }
         for invalid in [
-            "/admin/login",
-            "/admin//evil.example",
-            "/admin/posts?x=1",
-            "/admin/../books",
-            "/administrator",
-            "https://evil.example/admin",
-            "/Admin/posts",
+            "//evil.example",
+            "/article//evil.example",
+            "/articles?x=1",
+            "/article/../books",
+            "/api/auth/logout",
+            "https://evil.example/",
+            "/Article/12",
+            "/article/12#x",
         ] {
             assert!(sign_in_return_path(invalid).is_none(), "{invalid}");
         }
@@ -457,7 +456,7 @@ mod tests {
             "/books/%2f/read",
             "/books/12/read#evil",
             "/books/12/read\r\nLocation:evil",
-            "/admin",
+            "/articles",
         ] {
             assert!(reader_return_path(invalid).is_none(), "{invalid}");
         }
@@ -469,7 +468,7 @@ mod tests {
         let response = login_error_redirect(CallbackFailure::Denied, None);
         assert_eq!(
             response.headers()[header::LOCATION],
-            "/admin/login?error=access_denied"
+            "/?auth_error=access_denied"
         );
     }
 

@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { m, useMotionValue, useReducedMotion, useSpring, useTransform, type MotionValue } from 'framer-motion'
-import { Home, FileText, Wrench, Moon, Sun, BookOpen, MessageCircle, type LucideIcon } from 'lucide-react'
+import { Home, FileText, Wrench, Moon, Sun, BookOpen, type LucideIcon } from 'lucide-react'
 import { useTheme } from '@/providers/theme'
 import { cn } from '@/lib/utils'
 
@@ -10,7 +10,6 @@ const NAV: { to: string; label: string; icon: LucideIcon }[] = [
   { to: '/articles', label: 'Articles', icon: FileText },
   { to: '/books', label: 'Books', icon: BookOpen },
   { to: '/projects', label: 'Projects', icon: Wrench },
-  { to: '/guestbook', label: 'Guestbook', icon: MessageCircle },
 ]
 
 const BASE = 36

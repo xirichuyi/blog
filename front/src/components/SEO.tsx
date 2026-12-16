@@ -97,7 +97,6 @@ const STATIC_META: Record<string, { title?: string; description?: string; noInde
   ...siteMeta,
   ...Object.fromEntries(Object.entries(toolGuides).map(([route, guide]) => [route, { title: guide.title, description: guide.description }])),
   '/about': { title: 'About', description: 'About chuyi.' },
-  '/guestbook': { title: 'Guestbook', description: 'Notes, suggestions, questions, and links.' },
   '/books': { title: 'Books', description: 'Ebooks, reading progress, and book notes.' },
   '/changelog': { title: 'Changelog', description: 'Product updates and design changes.' },
   '/tools/quant': { title: 'Quant Performance', description: 'A read-only performance snapshot and equity curve.' },

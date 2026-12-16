@@ -26,10 +26,19 @@ export function useMarkdownSource(value: string, onChange: (value: string) => vo
         extensions: [
           markdown({ base: markdownLanguage }), history(), drawSelection(), EditorView.lineWrapping,
           syntaxHighlighting(HighlightStyle.define([
-            { tag: tags.heading, color: 'hsl(var(--primary))', fontWeight: '600' },
+            // Source reads like the article: headings in the display face at the
+            // reading page's sizes, Markdown marks quiet beside them.
+            { tag: tags.heading1, fontFamily: 'var(--font-display)', fontWeight: '560', fontSize: '1.7em', color: 'var(--graphite)' },
+            { tag: tags.heading2, fontFamily: 'var(--font-display)', fontWeight: '560', fontSize: '1.48em', color: 'var(--graphite)' },
+            { tag: tags.heading3, fontFamily: 'var(--font-display)', fontWeight: '560', fontSize: '1.18em', color: 'var(--graphite)' },
+            { tag: [tags.heading4, tags.heading5, tags.heading6], fontFamily: 'var(--font-display)', fontWeight: '560', color: 'var(--graphite)' },
+            { tag: tags.processingInstruction, color: 'hsl(var(--muted-foreground) / 0.55)' },
+            { tag: tags.quote, color: 'var(--graphite)', fontStyle: 'italic' },
+            { tag: tags.monospace, fontFamily: 'var(--font-code)', fontSize: '0.9em', color: 'var(--graphite)' },
             { tag: tags.strong, fontWeight: 'bold' },
             { tag: tags.emphasis, fontStyle: 'italic' },
-            { tag: [tags.link, tags.url], color: 'hsl(var(--primary))', textDecoration: 'underline' },
+            { tag: tags.link, color: 'var(--graphite)', textDecoration: 'underline', textDecorationColor: 'hsl(var(--primary) / 0.45)', textUnderlineOffset: '3px' },
+            { tag: tags.url, color: 'hsl(var(--muted-foreground))' },
             { tag: [tags.comment, tags.meta], color: 'hsl(var(--muted-foreground))' },
             { tag: [tags.keyword, tags.string], color: 'hsl(var(--primary))' },
           ])),
@@ -41,9 +50,9 @@ export function useMarkdownSource(value: string, onChange: (value: string) => vo
           placeholder('开始写作…支持 Markdown，也可以粘贴或拖入图片'),
           EditorView.contentAttributes.of({ 'aria-label': 'Markdown 原文', spellcheck: 'true' }),
           EditorView.theme({
-            '&': { backgroundColor: 'transparent', color: 'hsl(var(--foreground))', fontSize: 'inherit' },
+            '&': { backgroundColor: 'transparent', color: 'inherit', fontSize: 'inherit' },
             '&.cm-focused': { outline: 'none' },
-            '.cm-scroller': { fontFamily: 'inherit', lineHeight: '1.85', overflow: 'auto' },
+            '.cm-scroller': { fontFamily: 'inherit', lineHeight: '1.84', overflow: 'auto' },
             '.cm-content': { minHeight: '60vh', padding: '0', caretColor: 'hsl(var(--foreground))' },
             '.cm-line': { padding: '0' },
             '.cm-cursor': { borderLeftColor: 'hsl(var(--foreground))' },

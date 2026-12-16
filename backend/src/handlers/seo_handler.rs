@@ -188,10 +188,11 @@ fn static_meta(path: &str) -> Meta {
             "index,follow",
             StatusCode::OK,
         ),
+        // The guestbook is now a section of the home page; the old address redirects.
         "/guestbook" => (
             format!("Guestbook · {SITE_NAME}"),
             "Notes, suggestions, questions, and links.".to_string(),
-            "index,follow",
+            "noindex,follow",
             StatusCode::OK,
         ),
         "/tools/gitbook2epub" => (
@@ -417,7 +418,6 @@ async fn sitemap(state: &AppState) -> Response {
         ("/projects", "weekly"),
         ("/books", "weekly"),
         ("/changelog", "weekly"),
-        ("/guestbook", "monthly"),
         ("/tools/gitbook2epub", "monthly"),
         ("/tools/quant", "daily"),
         ("/tools/2fa", "monthly"),

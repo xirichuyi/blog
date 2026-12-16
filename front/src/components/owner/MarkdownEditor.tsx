@@ -1,5 +1,6 @@
 import { useDeferredValue, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useMarkdownSource } from './useMarkdownSource'
+import { clipboardSourceUrl, htmlToMarkdown } from './pasteHtml'
 import { Markdown } from '@/components/Markdown'
 import { serializeGallery } from '@/lib/blog-gallery'
 import {
@@ -20,7 +21,7 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { serializeVideo, type BlogVideoAttributes } from '@/lib/blog-video'
-import { VideoUploadControl } from '@/components/admin/VideoUploadControl'
+import { VideoUploadControl } from './VideoUploadControl'
 import {
   Dialog,
   DialogContent,
@@ -99,6 +100,7 @@ export function MarkdownEditor({
   const fileInputRef = useRef<HTMLInputElement>(null)
   const galleryInputRef = useRef<HTMLInputElement>(null)
   const toolbarRef = useRef<HTMLDivElement>(null)
+  const plainPasteRef = useRef(false)
   const [dragging, setDragging] = useState(false)
   const [uploadError, setUploadError] = useState('')
   const [uploadingGallery, setUploadingGallery] = useState(false)
@@ -199,12 +201,23 @@ export function MarkdownEditor({
     }
   }
 
-  const handleImagePaste = (event: React.ClipboardEvent<HTMLElement>) => {
+  const handlePaste = (event: React.ClipboardEvent<HTMLElement>) => {
     const files = imagesFromFiles(event.clipboardData.files)
-    if (files.length === 0) return
+    if (files.length > 0) {
+      event.preventDefault()
+      if (files.length >= 2) void insertGallery(files)
+      else void insertImage(files[0])
+      return
+    }
+    // A copied web page (a linux.do post, docs, a blog) arrives as HTML: paste it
+    // as Markdown so headings, lists, code, links and images survive.
+    // ⇧⌘V / Ctrl+Shift+V keeps the plain text.
+    const html = event.clipboardData.getData('text/html')
+    if (!html || plainPasteRef.current || !(event.target as HTMLElement).closest('.cm-editor')) return
+    const markdown = htmlToMarkdown(html, clipboardSourceUrl(html), event.clipboardData.getData('text/plain'))
+    if (!markdown) return
     event.preventDefault()
-    if (files.length >= 2) void insertGallery(files)
-    else void insertImage(files[0])
+    editor.insert(markdown)
   }
 
   const openLinkDialog = () => {
@@ -228,8 +241,14 @@ export function MarkdownEditor({
   return (
     <TooltipProvider delayDuration={300}>
       <section
-        className="admin-editor-surface"
-      onPasteCapture={handleImagePaste}
+        className="owner-editor-surface"
+      onPasteCapture={handlePaste}
+      onKeyDownCapture={(event) => {
+        if ((event.metaKey || event.ctrlKey) && event.shiftKey && event.key.toLowerCase() === 'v') {
+          plainPasteRef.current = true
+          window.setTimeout(() => { plainPasteRef.current = false }, 400)
+        }
+      }}
       onDragEnter={(event) => {
         if (!hasImageFile(event.dataTransfer)) return
         event.preventDefault()
@@ -252,12 +271,19 @@ export function MarkdownEditor({
     >
       <div
         ref={toolbarRef}
-        className="admin-editor-toolbar fixed inset-x-0 top-[var(--mobile-toolbar-top)] z-50 flex min-h-11 items-center gap-1 overflow-x-auto border-y border-border bg-background/95 px-1 backdrop-blur md:sticky md:inset-x-auto md:z-40 md:border-x-0"
-        style={{
-          display: mode === 'preview' ? 'none' : undefined,
-          '--mobile-toolbar-top': `${mobileToolbarTop}px`,
-        } as CSSProperties}
+        className="owner-editor-toolbar"
+        data-mode={mode}
+        style={{ '--mobile-toolbar-top': `${mobileToolbarTop}px` } as CSSProperties}
       >
+        <div className="owner-editor-modes" role="group" aria-label="编辑视图">
+          {(['source', 'split', 'preview'] as const).map((item) => (
+            <button key={item} type="button" aria-pressed={mode === item} onClick={() => setMode(item)}
+              data-wide-only={item === 'split' ? '' : undefined}>
+              {{ source: '源码', split: '分屏', preview: '预览' }[item]}
+            </button>
+          ))}
+        </div>
+        <div className="owner-editor-tools">
         <ToolbarButton
           label="二级标题"
           onClick={() => editor.prefix('## ')}
@@ -371,9 +397,7 @@ export function MarkdownEditor({
         >
           <Redo2 className="size-4" />
         </ToolbarButton>
-        <span className="ml-auto hidden shrink-0 pl-2 text-xs tabular-nums text-muted-foreground sm:inline">
-          {value.length.toLocaleString()} 字符
-        </span>
+        </div>
       </div>
 
       {uploadError && (
@@ -382,19 +406,11 @@ export function MarkdownEditor({
         </p>
       )}
 
-      <div className="flex gap-1 border-b border-border py-2" role="group" aria-label="编辑视图">
-        {(['source', 'split', 'preview'] as const).map((item) => (
-          <Button key={item} type="button" size="sm" variant={mode === item ? 'secondary' : 'ghost'}
-            aria-pressed={mode === item} onClick={() => setMode(item)}>
-            {{ source: '源码', split: '分屏', preview: '预览' }[item]}
-          </Button>
-        ))}
-      </div>
-      <div className={`article-page admin-editor-body relative min-h-[70vh] ${mode === 'split' ? 'grid gap-6 md:grid-cols-2' : ''}`}>
+      <div className={`owner-editor-body relative min-h-[60vh] ${mode === 'split' ? 'grid gap-8 md:grid-cols-2' : ''}`}>
         <div ref={editor.hostRef} hidden={mode === 'preview'}
-          className="min-w-0 px-0 pb-32 pt-8 text-base md:pb-16" />
+          className="owner-markdown-source min-w-0 pb-32 pt-6 md:pb-16" />
         {mode !== 'source' && (
-          <div className="min-w-0 pb-32 pt-8 md:pb-16" aria-label="文章预览" aria-busy={previewValue !== value}>
+          <div className={`min-w-0 pb-32 pt-6 md:pb-16 ${mode === 'split' ? 'owner-split-preview' : ''}`} aria-label="文章预览" aria-busy={previewValue !== value}>
             <Markdown content={previewValue} enableLightbox={false} />
           </div>
         )}

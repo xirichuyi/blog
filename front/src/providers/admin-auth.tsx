@@ -10,6 +10,7 @@ import {
 import {
   ADMIN_AUTH_EXPIRED_EVENT,
   getAdminSession,
+  googleLoginUrl,
   logoutAdmin,
   type AdminSession,
 } from '@/services/admin'
@@ -18,11 +19,14 @@ interface AdminAuthState {
   loading: boolean
   session: AdminSession | null
   refresh: () => Promise<void>
+  /** Leave for Google and come back to the current page. */
+  signIn: () => void
   signOut: () => Promise<void>
 }
 
 const AdminAuthContext = createContext<AdminAuthState | null>(null)
 
+/** The owner's Google session. Visitors simply have none; editing controls stay hidden. */
 export function AdminAuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
   const [session, setSession] = useState<AdminSession | null>(null)
@@ -41,6 +45,10 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
     setSession(null)
   }, [])
 
+  const signIn = useCallback(() => {
+    window.location.assign(googleLoginUrl(window.location.pathname))
+  }, [])
+
   useEffect(() => {
     refresh().catch(() => {
       setSession(null)
@@ -55,8 +63,8 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo(
-    () => ({ loading, session, refresh, signOut }),
-    [loading, refresh, session, signOut],
+    () => ({ loading, session, refresh, signIn, signOut }),
+    [loading, refresh, session, signIn, signOut],
   )
 
   return <AdminAuthContext.Provider value={value}>{children}</AdminAuthContext.Provider>

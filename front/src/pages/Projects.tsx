@@ -1,11 +1,26 @@
 import { HoverSurface } from '@/components/HoverSurface'
-import { useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { Helmet } from 'react-helmet-async'
 import { Link } from 'react-router-dom'
-import { ExternalLink, ArrowRight } from 'lucide-react'
+import { ExternalLink, ArrowRight, ArrowDown, ArrowUp, Pencil, Plus } from 'lucide-react'
 import { COMMON_LINKS, faviconUrl } from '@/lib/common-links'
+import { listProjects, type Project } from '@/services/api'
+import { updateProject } from '@/services/admin'
+import { useAdminAuth } from '@/providers/admin-auth'
 
-import TOOLS from '@/lib/projects.json'
+// The build-time snapshot: shown at once, and kept if the API cannot be reached.
+import SNAPSHOT from '@/lib/projects.json'
+
+const ProjectEditDialog = lazy(() => import('@/components/owner/ProjectEditDialog'))
+
+const INITIAL: Project[] = SNAPSHOT.map((p, index) => ({
+  id: -(index + 1),
+  name: p.name,
+  description: p.description,
+  url: ('internal' in p && p.internal) || ('url' in p && p.url) || '',
+  tags: p.tags ?? [],
+  sort_order: index,
+}))
 
 function WebsiteLogo({ name, href, lazy }: { name: string; href: string; lazy: boolean }) {
   const [failed, setFailed] = useState(false)
@@ -18,6 +33,41 @@ function WebsiteLogo({ name, href, lazy }: { name: string; href: string; lazy: b
 }
 
 export default function Projects() {
+  const [projects, setProjects] = useState<Project[]>(INITIAL)
+  const { session } = useAdminAuth()
+  const owner = Boolean(session)
+  const [editMode, setEditMode] = useState(false)
+  const [editing, setEditing] = useState<Project | 'new' | null>(null)
+  const [moving, setMoving] = useState(false)
+
+  const load = useCallback(async () => {
+    try {
+      setProjects(await listProjects())
+    } catch {
+      /* Keep what is on screen. */
+    }
+  }, [])
+  useEffect(() => { void load() }, [load])
+
+  /** Swap a project with its neighbour in the list order. */
+  const move = async (index: number, offset: -1 | 1) => {
+    const a = projects[index]
+    const b = projects[index + offset]
+    if (!a || !b || moving) return
+    setMoving(true)
+    try {
+      await Promise.all([
+        updateProject(a.id, { sort_order: b.sort_order }),
+        updateProject(b.id, { sort_order: a.sort_order }),
+      ])
+      await load()
+    } finally {
+      setMoving(false)
+    }
+  }
+
+  const editable = owner && editMode
+
   return (
     <div className="mx-auto max-w-2xl px-6 py-16 sm:py-24">
       <Helmet>
@@ -34,15 +84,32 @@ export default function Projects() {
 
       {/* Self-built projects */}
       <section>
-        <h2 className="mb-4 text-xs font-medium uppercase tracking-widest text-muted-foreground">自建项目</h2>
+        <div className="mb-4 flex items-baseline justify-between gap-4">
+          <h2 className="text-xs font-medium uppercase tracking-widest text-muted-foreground">自建项目</h2>
+          {owner && (
+            <div className="flex gap-4">
+              {editMode && (
+                <button type="button" className="owner-text-action" onClick={() => setEditing('new')}>
+                  <Plus className="size-3.5" /> 添加
+                </button>
+              )}
+              <button type="button" className="owner-text-action" aria-pressed={editMode} onClick={() => setEditMode((on) => !on)}>
+                <Pencil className="size-3.5" /> {editMode ? '完成' : '编辑'}
+              </button>
+            </div>
+          )}
+        </div>
         <HoverSurface className="flex flex-col">
-          {TOOLS.map((p) => {
-            const href = p.internal || p.url
-            const isInternal = Boolean(p.internal)
-            const Wrapper: React.ElementType = !href ? 'div' : isInternal ? Link : 'a'
-            const wp = !href ? {} : isInternal ? { to: p.internal! } : { href, target: '_blank', rel: 'noopener noreferrer' }
+          {projects.map((p, index) => {
+            const href = p.url
+            const isInternal = href.startsWith('/')
+            const Wrapper: React.ElementType = editable ? 'button' : !href ? 'div' : isInternal ? Link : 'a'
+            const wp = editable
+              ? { type: 'button', onClick: () => setEditing(p), 'aria-label': `编辑 ${p.name}` }
+              : !href ? {} : isInternal ? { to: href } : { href, target: '_blank', rel: 'noopener noreferrer' }
             return (
-              <Wrapper key={p.name} {...wp} className="hover-list-item group block rounded-md px-3 py-3">
+              <div key={p.id} className="relative">
+              <Wrapper {...wp} className="hover-list-item group block w-full rounded-md px-3 py-3 text-left">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span className="text-[15px] font-medium text-foreground transition-colors group-hover:text-primary">{p.name}</span>
                   {p.tags?.map((t) => (
@@ -50,7 +117,9 @@ export default function Projects() {
                       {t}
                     </span>
                   ))}
-                  {href &&
+                  {editable ? (
+                    <Pencil className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+                  ) : href &&
                     (isInternal ? (
                       <ArrowRight className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
                     ) : (
@@ -59,10 +128,27 @@ export default function Projects() {
                 </div>
                 <p className="mt-1 text-sm text-muted-foreground">{p.description}</p>
               </Wrapper>
+              {editable && (
+                <span className="absolute right-2 top-2 flex gap-0.5">
+                  <button type="button" className="owner-text-action rounded p-1" disabled={index === 0 || moving} onClick={() => void move(index, -1)} aria-label={`上移 ${p.name}`}>
+                    <ArrowUp className="size-3.5" />
+                  </button>
+                  <button type="button" className="owner-text-action rounded p-1" disabled={index === projects.length - 1 || moving} onClick={() => void move(index, 1)} aria-label={`下移 ${p.name}`}>
+                    <ArrowDown className="size-3.5" />
+                  </button>
+                </span>
+              )}
+              </div>
             )
           })}
         </HoverSurface>
       </section>
+
+      {owner && (
+        <Suspense fallback={null}>
+          <ProjectEditDialog project={editing} onClose={() => setEditing(null)} onChanged={load} />
+        </Suspense>
+      )}
 
       <section className="mt-12">
         <h2 className="mb-4 text-xs font-medium uppercase tracking-widest text-muted-foreground">常用网址</h2>

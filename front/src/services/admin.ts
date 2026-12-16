@@ -1,5 +1,6 @@
-// Admin API client. Authentication is carried by a same-origin HttpOnly cookie.
-import type { Category, Tag, About, Book, ChangelogEntry, ReadingStatus } from './api'
+// Owner API client: editing happens in place on the public pages once the
+// owner signs in with Google. Authentication is a same-origin HttpOnly cookie.
+import type { Category, Tag, About, Book, ChangelogEntry, Project, ReadingStatus } from './api'
 import { ApiError, apiRequest, type ApiPage } from './http'
 
 export const ADMIN_AUTH_EXPIRED_EVENT = 'blog-admin-auth-expired'
@@ -45,51 +46,6 @@ export interface AdminPost {
   tags?: Array<{ id: number; name: string }>
 }
 
-export interface DashboardStats {
-  total_posts: number
-  total_categories: number
-  total_tags: number
-  recent_posts?: Array<{ id: number; title: string; created_at: string; status: number }>
-  system_info?: { uptime?: string; memory_usage?: string }
-}
-
-export interface AnalyticsTrendPoint {
-  date: string
-  pageviews: number
-  visits: number
-}
-
-export interface AnalyticsPage {
-  path: string
-  title: string
-  pageviews: number
-  visits: number
-}
-
-export interface AnalyticsBreakdown {
-  key: string
-  label: string
-  pageviews: number
-}
-
-export interface AnalyticsDashboard {
-  available: boolean
-  provider: string
-  days: 7 | 30 | 90
-  from: string
-  to: string
-  pageviews: number
-  visits: number
-  trend: AnalyticsTrendPoint[]
-  top_pages: AnalyticsPage[]
-  referrers: AnalyticsBreakdown[]
-  devices: AnalyticsBreakdown[]
-  countries: AnalyticsBreakdown[]
-  updated_at: string
-  cached: boolean
-  message?: string | null
-}
-
 // ---------- auth ----------
 export interface AdminSession {
   email: string
@@ -116,14 +72,6 @@ export async function logoutAdmin(): Promise<void> {
     method: 'POST',
     credentials: 'include',
   })
-}
-
-export async function getDashboard(): Promise<DashboardStats> {
-  return adminRequest<DashboardStats>('/admin/dashboard/stats')
-}
-
-export async function getAnalytics(days: 7 | 30 | 90): Promise<AnalyticsDashboard> {
-  return req<AnalyticsDashboard>(`/admin/analytics?days=${days}`)
 }
 
 // ---------- posts ----------
@@ -254,4 +202,26 @@ export async function getAboutRaw(): Promise<About & { photo_url?: string }> {
 }
 export async function updateAbout(p: { title: string; subtitle: string; content: string; photo_url?: string | null }) {
   await req('/admin/about', { method: 'PUT', body: JSON.stringify(p) })
+}
+
+// ---------- projects ----------
+export interface ProjectPayload {
+  name: string
+  description: string
+  /** A site path such as /tools/2fa, an http(s) URL, or empty. */
+  url: string
+  tags: string[]
+  sort_order?: number
+}
+
+export async function createProject(payload: ProjectPayload): Promise<Project> {
+  return req<Project>('/admin/projects', { method: 'POST', body: JSON.stringify(payload) })
+}
+
+export async function updateProject(id: number, payload: Partial<ProjectPayload>): Promise<Project> {
+  return req<Project>(`/admin/projects/${id}`, { method: 'PUT', body: JSON.stringify(payload) })
+}
+
+export async function deleteProject(id: number): Promise<void> {
+  await req(`/admin/projects/${id}`, { method: 'DELETE' })
 }

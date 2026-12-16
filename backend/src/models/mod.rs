@@ -4,6 +4,7 @@ pub mod book;
 pub mod category;
 pub mod changelog;
 pub mod post;
+pub mod project;
 pub mod response;
 pub mod tag;
 
@@ -13,5 +14,6 @@ pub use book::*;
 pub use category::*;
 pub use changelog::*;
 pub use post::*;
+pub use project::*;
 pub use response::*;
 pub use tag::*;

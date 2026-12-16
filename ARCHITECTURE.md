@@ -13,6 +13,15 @@ implementations from drifting apart.
 - The frontend sends all API traffic through `front/src/services/http.ts`.
   Admin authentication is added by `front/src/services/admin.ts`; feature code
   does not create another HTTP client.
+- There is no separate admin site. The owner signs in by clicking the home
+  avatar (Google) and edits in place on the public pages: articles on their own
+  reading page (`?edit`, new ones at `/article/new`), and books, projects, the
+  changelog and the profile from small owner-only actions on those pages.
+  Editing code lives in `front/src/components/owner/` and is lazy-loaded, so
+  visitors never download it. `/admin/*` redirects to `/`.
+- Sign-in may return only to a lowercase site path or a book reader path
+  (`sign_in_return_path` in `auth_handler.rs`); failures come back as
+  `?auth_error=` on that page.
 - Admin routes accept only the Google sign-in session cookie. There is no
   static admin token; deployment checks sign a ten-minute session with
   `backend/scripts/issue_admin_session.py` from the production `.env`.
@@ -40,7 +49,8 @@ implementations from drifting apart.
 
 ## Data ownership
 
-- SQLite stores posts, categories, tags, book metadata, and changelog entries.
+- SQLite stores posts, categories, tags, book metadata, changelog entries and
+  the self-hosted project list (`/api/projects`).
 - R2 stores images, videos, and ebook files.
 - The backend service runs as `www-data`; the database directory and all SQLite
   sidecar files must remain owned and writable by that account.
@@ -76,11 +86,11 @@ implementations from drifting apart.
 
 ## Frontend layout (`front/src`)
 
-- `pages/` holds route screens: `pages/admin/` for the admin, `pages/tools/` for
+- `pages/` holds route screens, `pages/tools/` for
   tools. A page's own stylesheet sits next to it (`Books.css`).
 - `components/ui/` holds shadcn primitives only.
 - Feature components go in `components/<feature>/` (`article`, `books`,
-  `admin`, `layout`, `tools`, `giscus`). Only components shared by several
+  `owner`, `layout`, `tools`, `giscus`). Only components shared by several
   features stay in the `components/` root. A hook used by one feature sits in
   that feature's folder and is named `useXxx.ts`.
 - `providers/` holds app-wide React context providers and their hooks (theme,

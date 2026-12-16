@@ -4,7 +4,7 @@ Personal blog and content-management application for `blog.chuyi.uk`.
 
 ## Structure
 
-- `front/` — React, TypeScript and Vite frontend, including the public site and admin UI.
+- `front/` — React, TypeScript and Vite frontend, including the public site and the owner's in-place editing.
 - `backend/` — Rust/Axum API backed by SQLite metadata.
 - `backend/tools/gitbook2epub/` — runtime helper used by the GitBook-to-EPUB tool.
 
@@ -51,8 +51,11 @@ and rollback requirements are documented in [`ARCHITECTURE.md`](ARCHITECTURE.md)
 
 ## Public project discovery
 
-`front/src/lib/projects.json` is shared by the Projects screen and
-`front/scripts/build-seo.mjs`. `npm run build` generates route-specific HTML
+The project list is stored in SQLite and edited on the Projects page.
+`front/src/lib/projects.json` is the build-time snapshot: the Projects screen
+shows it until `/api/projects` answers, and `front/scripts/build-seo.mjs` uses
+it for the prerendered page. Copy edits back into it when the SEO page should
+follow them. `npm run build` generates route-specific HTML
 under `dist/__seo/` for `/projects`, `/tools/2fa`, `/tools/gitbook2epub`, and
 `/tools/quant`. These documents contain visible public introductions and links
 before JavaScript runs; React replaces the initial content when loaded.

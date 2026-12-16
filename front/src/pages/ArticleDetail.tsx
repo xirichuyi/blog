@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeft,
   Check,
@@ -11,12 +11,15 @@ import {
   Lock,
   LockOpen,
   AlertCircle,
+  Loader2,
+  Pencil,
   Share2,
 } from 'lucide-react'
 import {
   getAdjacentArticles,
   getArticle,
   stripMarkdown,
+  toArticle,
   type AdjacentArticles,
   type Article,
 } from '@/services/api'
@@ -25,7 +28,7 @@ import { SEO } from '@/components/SEO'
 import { PageLoading } from '@/components/PageLoading'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Separator } from '@/components/ui/separator'
+import { ArticleColumn } from '@/components/article/ArticleColumn'
 import { MagneticBackButton } from '@/components/article/MagneticBackButton'
 import { GiscusComments } from '@/components/giscus/GiscusComments'
 import { ArticleLock } from '@/components/article/ArticleLock'
@@ -39,7 +42,25 @@ import {
 } from '@/components/article/useArticleChrome'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { useSiteUI } from '@/providers/site-ui'
+import { useAdminAuth } from '@/providers/admin-auth'
+import { adminGetPost } from '@/services/admin'
+import type { EditingInitialData } from '@/components/owner/ArticleEditing'
 import { cn } from '@/lib/utils'
+
+// The editor brings CodeMirror; visitors never download it.
+// Once loaded, the editor renders directly: React.lazy would still suspend for a
+// frame on its first render, blanking the article between reading and editing.
+type EditingModule = typeof import('@/components/owner/ArticleEditing')
+let editingModule: EditingModule | undefined
+const loadEditingModule = () => import('@/components/owner/ArticleEditing').then((module) => {
+  editingModule = module
+  return module
+})
+const LazyArticleEditing = lazy(loadEditingModule)
+
+function formatDay(iso: string): string {
+  return new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
+}
 
 function isAbort(error: unknown) {
   return error instanceof DOMException && error.name === 'AbortError'
@@ -49,6 +70,16 @@ export default function ArticleDetail() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const { zen, toggleZen, exitZen } = useSiteUI()
+  const { loading: authLoading, session } = useAdminAuth()
+  const [searchParams, setSearchParams] = useSearchParams()
+  // /article/new is the same page, starting empty and already in editing.
+  const isNew = id === 'new'
+  const editing = Boolean(session) && (isNew || searchParams.has('edit'))
+  const [reloadKey, setReloadKey] = useState(0)
+  // Fetched before switching, so the page changes into editing in one step.
+  const [editInitial, setEditInitial] = useState<EditingInitialData | undefined>()
+  const [opening, setOpening] = useState(false)
+  const loadedIdRef = useRef<string | undefined>()
   const [article, setArticle] = useState<Article | null>(null)
   const [adjacent, setAdjacent] = useState<AdjacentArticles>({})
   const [error, setError] = useState<string | null>(null)
@@ -67,17 +98,37 @@ export default function ArticleDetail() {
   const shareTimerRef = useRef<number>()
   const reduceMotion = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, [])
 
-  const showToc = headings.length > 0 && !zen
+  // Whether the page is laid out with a table of contents. While editing there
+  // are no rendered headings to count, so the article's source decides: the
+  // column must sit where it will after editing, or leaving would shift it.
+  const sourceHasHeadings = useMemo(
+    () => /^#{2,3}[ \t]+\S/m.test((article?.content ?? '').replace(/^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[ \t]*$/gm, '')),
+    [article?.content],
+  )
+  const showToc = !zen && (editing ? sourceHasHeadings : headings.length > 0)
 
   useEffect(() => {
     if (!id) return
+    if (id === 'new') {
+      const now = new Date().toISOString()
+      setArticle({ id: 'new', title: '', excerpt: '', content: '', date: formatDay(now), rawDate: now, category: '', tags: [], locked: false })
+      setAdjacent({})
+      setHeadings([])
+      setError(null)
+      return
+    }
     const controller = new AbortController()
-    setArticle(null)
-    setAdjacent({})
-    setHeadings([])
-    setError(null)
-    setCoverFailed(false)
-    setCoverSize({ width: 0, height: 0 })
+    // A reload of the same article refreshes quietly; a new article starts clean.
+    const sameArticle = loadedIdRef.current === id
+    loadedIdRef.current = id
+    if (!sameArticle) {
+      setArticle(null)
+      setAdjacent({})
+      setHeadings([])
+      setError(null)
+      setCoverFailed(false)
+      setCoverSize({ width: 0, height: 0 })
+    }
     Promise.all([
       getArticle(id, controller.signal),
       getAdjacentArticles(id, controller.signal).catch((error: unknown) => {
@@ -95,7 +146,21 @@ export default function ArticleDetail() {
       })
 
     return () => controller.abort()
-  }, [id])
+  }, [id, reloadKey])
+
+  // Drafts and private posts are not public; the signed-in owner still opens them.
+  useEffect(() => {
+    if (!error || !session || !id) return
+    const controller = new AbortController()
+    adminGetPost(id)
+      .then((post) => {
+        if (controller.signal.aborted) return
+        setArticle({ ...toArticle(post), unlocked: post.locked ? true : undefined })
+        setError(null)
+      })
+      .catch(() => { /* Keep the original error. */ })
+    return () => controller.abort()
+  }, [error, id, session])
 
   useEffect(
     () => () => {
@@ -110,14 +175,39 @@ export default function ArticleDetail() {
     if (!article || !contentRef.current) return
     const nodes = Array.from(contentRef.current.querySelectorAll<HTMLElement>('h2, h3'))
     setHeadings(nodes.map((h) => ({ id: h.id, text: h.textContent || '', level: h.tagName === 'H2' ? 2 : 3 })))
-  }, [article])
+  }, [article, editing])
 
   const { activeId, lockTo } = useArticleScroll(
     { contentRef, progressRef, tocRef, tocProgressRef },
-    // Re-measure when the body or the TOC (hidden in focus mode) is remounted.
-    `${article?.id}:${article?.unlocked}:${headings.length}:${showToc}`,
+    // Re-measure when the body or the TOC (hidden in focus mode and while
+    // editing) is remounted.
+    `${article?.id}:${article?.unlocked}:${headings.length}:${showToc}:${editing}`,
   )
-  useBackDockPosition(mainRef, backDockRef, `${article?.id}:${showToc}`)
+  useBackDockPosition(mainRef, backDockRef, `${article?.id}:${showToc}:${editing}`)
+
+  // Signed in: fetch the editor's code while the reader is idle, so the pencil answers at once.
+  useEffect(() => {
+    if (!session) return
+    const idle = window.requestIdleCallback ?? ((callback: () => void) => window.setTimeout(callback, 1200))
+    idle(() => { void loadEditingModule() })
+  }, [session])
+
+  const ArticleEditingView = editingModule?.default ?? LazyArticleEditing
+
+  const openEditor = async () => {
+    if (!id || opening) return
+    setOpening(true)
+    try {
+      const module = await loadEditingModule()
+      setEditInitial(await module.loadEditingData(id))
+    } catch {
+      // The editor fetches what it needs itself.
+      setEditInitial(undefined)
+    } finally {
+      setOpening(false)
+    }
+    setSearchParams({ edit: '' }, { replace: true })
+  }
   useCoverLightbox(coverRef, article?.coverImage)
   useReadingScrollDirection(id)
   useAdjacentArticleKeys(adjacent)
@@ -167,6 +257,17 @@ export default function ArticleDetail() {
     }
   }
 
+  const closeEditor = () => {
+    setEditInitial(undefined)
+    if (!isNew) {
+      setSearchParams({}, { replace: true })
+      return
+    }
+    const historyIndex = window.history.state?.idx
+    if (typeof historyIndex === 'number' && historyIndex > 0) navigate(-1)
+    else navigate('/articles', { replace: true })
+  }
+
   const goBack = () => {
     const historyIndex = window.history.state?.idx
     if (typeof historyIndex === 'number' && historyIndex > 0) {
@@ -190,6 +291,8 @@ export default function ArticleDetail() {
       </div>
     )
   }
+
+  if (isNew && !authLoading && !session) return <Navigate to="/articles" replace />
 
   if (!article) {
     return <PageLoading />
@@ -224,6 +327,7 @@ export default function ArticleDetail() {
       <div
         className={cn(
           'article-grid grid grid-cols-1 gap-10 lg:gap-8',
+          // Editing keeps the reading layout, so the column does not move.
           showToc && 'lg:grid-cols-[minmax(0,1fr)_160px] xl:grid-cols-[64px_minmax(0,1fr)_160px]'
         )}
       >
@@ -237,8 +341,41 @@ export default function ArticleDetail() {
         )}
 
         <article ref={mainRef} className="article-main article-enter mx-auto w-full min-w-0 max-w-[680px]">
-          <div className="article-actions article-reveal mb-8 flex items-center justify-end gap-2">
-            <div className="flex items-center gap-1">
+          {editing ? (
+            <Suspense fallback={<PageLoading />}>
+              <ArticleEditingView
+                postId={isNew ? undefined : id}
+                date={article.date}
+                initial={editInitial}
+                onClose={closeEditor}
+                onSaved={(post) => {
+                  if (post) {
+                    setArticle({ ...toArticle(post), unlocked: post.locked ? true : undefined })
+                    setCoverFailed(false)
+                  } else {
+                    setReloadKey((key) => key + 1)
+                  }
+                  closeEditor()
+                }}
+              />
+            </Suspense>
+          ) : (
+          <ArticleColumn
+            actions={
+              <>
+              {session && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 rounded-full"
+                  onClick={() => void openEditor()}
+                  disabled={opening}
+                  aria-label="Edit article"
+                  title="编辑"
+                >
+                  {opening ? <Loader2 className="animate-spin" /> : <Pencil />}
+                </Button>
+              )}
               {headings.length > 1 && (
                 <Button
                   variant="ghost"
@@ -272,81 +409,77 @@ export default function ArticleDetail() {
               >
                 <Focus />
               </Button>
-            </div>
-          </div>
-
-          <div className="article-kicker article-reveal mb-5 flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span>{article.category}</span>
-            <i aria-hidden="true" />
-            <span>{article.date}</span>
-            {sealed ? (
-              <span className="inline-flex items-center gap-1">
-                <Lock className="size-3.5" /> 已加密
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1">
-                <Clock3 className="size-3.5" /> {readMinutes} min read
-              </span>
+              </>
+            }
+            category={<span>{article.category}</span>}
+            date={article.date}
+            meta={
+              <>
+              {sealed ? (
+                <span className="inline-flex items-center gap-1">
+                  <Lock className="size-3.5" /> 已加密
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1">
+                  <Clock3 className="size-3.5" /> {readMinutes} min read
+                </span>
+              )}
+              {article.unlocked && (
+                <span className="inline-flex items-center gap-1">
+                  <LockOpen className="size-3.5" /> 已解锁
+                </span>
+              )}
+              </>
+            }
+            title={<h1 className="article-title article-reveal">{article.title}</h1>}
+            tags={article.tags.length > 0 && (
+              <div className="article-tags article-reveal mt-5 flex flex-wrap gap-2">
+                {article.tags.map((t) => (
+                  <Badge key={t} variant="outline">
+                    {t}
+                  </Badge>
+                ))}
+              </div>
             )}
-            {article.unlocked && (
-              <span className="inline-flex items-center gap-1">
-                <LockOpen className="size-3.5" /> 已解锁
-              </span>
-            )}
-          </div>
-
-          <h1 className="article-title article-reveal">{article.title}</h1>
-
-          {article.tags.length > 0 && (
-            <div className="article-tags article-reveal mt-5 flex flex-wrap gap-2">
-              {article.tags.map((t) => (
-                <Badge key={t} variant="outline">
-                  {t}
-                </Badge>
-              ))}
-            </div>
-          )}
-
-          {article.coverImage && !coverFailed && (
-            <div
-              ref={coverRef}
-              className="article-cover article-reveal mt-9 overflow-hidden rounded-xl"
-            >
-              <a
-                href={article.coverImage}
-                className="block cursor-zoom-in"
-                data-zoomable="true"
-                data-pswp-width={coverSize.width || undefined}
-                data-pswp-height={coverSize.height || undefined}
-                aria-label="View full-size image"
+            cover={article.coverImage && !coverFailed && (
+              <div
+                ref={coverRef}
+                className="article-cover article-reveal mt-9 overflow-hidden rounded-xl"
               >
-                <img
-                  src={article.coverImage}
-                  alt={article.title}
-                  className="block max-h-[30rem] w-full object-cover"
-                  onLoad={(event) =>
-                    setCoverSize({
-                      width: event.currentTarget.naturalWidth,
-                      height: event.currentTarget.naturalHeight,
-                    })
-                  }
-                  onError={() => setCoverFailed(true)}
-                />
-              </a>
-            </div>
+                <a
+                  href={article.coverImage}
+                  className="block cursor-zoom-in"
+                  data-zoomable="true"
+                  data-pswp-width={coverSize.width || undefined}
+                  data-pswp-height={coverSize.height || undefined}
+                  aria-label="View full-size image"
+                >
+                  <img
+                    src={article.coverImage}
+                    alt={article.title}
+                    className="block max-h-[30rem] w-full object-cover"
+                    onLoad={(event) =>
+                      setCoverSize({
+                        width: event.currentTarget.naturalWidth,
+                        height: event.currentTarget.naturalHeight,
+                      })
+                    }
+                    onError={() => setCoverFailed(true)}
+                  />
+                </a>
+              </div>
+            )}
+            body={sealed ? (
+              <ArticleLock articleId={article.id} onUnlocked={setArticle} />
+            ) : (
+              <div ref={contentRef} className="article-read-body">
+                <Markdown content={article.content} />
+              </div>
+            )}
+          />
           )}
 
-          <Separator className="article-separator article-reveal my-9" />
-
-          {sealed ? (
-            <ArticleLock articleId={article.id} onUnlocked={setArticle} />
-          ) : (
-            <div ref={contentRef} className="article-read-body">
-              <Markdown content={article.content} />
-            </div>
-          )}
-
-          {(adjacent.newer || adjacent.older) && (
+          {!editing && (adjacent.newer || adjacent.older) && (
             <nav className="article-pagination mt-20 grid gap-3 pt-7 sm:grid-cols-2" aria-label="Article navigation">
               {adjacent.older ? (
                 <Link
@@ -375,7 +508,7 @@ export default function ArticleDetail() {
             </nav>
           )}
 
-          {!sealed && (
+          {!sealed && !editing && (
             <div className="mt-12">
               <GiscusComments term={article.title} />
             </div>
@@ -412,7 +545,7 @@ export default function ArticleDetail() {
           </SheetContent>
         </Sheet>
 
-        {showToc && (
+        {showToc && !editing && (
           <ArticleToc headings={headings} activeId={activeId} tocRef={tocRef} progressRef={tocProgressRef} onSelect={goTo}>
             {headings.length <= 8 && (
               <div className="article-aside-meta">

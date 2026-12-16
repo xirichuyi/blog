@@ -2,8 +2,8 @@ use crate::config::Config;
 use crate::database::Database;
 use crate::handlers::{
     about_handler, analytics_handler, auth_handler, book_handler, category_handler,
-    changelog_handler, epub_handler, health_handler, mail_handler, post_handler, quant_handler,
-    reader_handler, seo_handler, tag_handler, tools_handler, upload_handler,
+    changelog_handler, epub_handler, health_handler, mail_handler, post_handler, project_handler,
+    quant_handler, reader_handler, seo_handler, tag_handler, tools_handler, upload_handler,
 };
 use crate::middleware::auth::admin_middleware;
 use crate::models::ApiResponse;
@@ -139,6 +139,7 @@ pub async fn create_app(database: Database, config: &Config) -> Router {
             get(reader_handler::get).put(reader_handler::put),
         )
         .route("/changelog", get(changelog_handler::list_public))
+        .route("/projects", get(project_handler::list))
         // Online tools
         .route("/tools/gitbook2epub", post(tools_handler::gitbook2epub))
         // 邮箱阅读（IMAP）：凭据由请求当场传入，服务端零存储、地址白名单。
@@ -198,6 +199,11 @@ pub async fn create_app(database: Database, config: &Config) -> Router {
             put(changelog_handler::update).delete(changelog_handler::delete_entry),
         )
         .route("/admin/about", put(about_handler::update_about))
+        .route("/admin/projects", post(project_handler::create))
+        .route(
+            "/admin/projects/:id",
+            put(project_handler::update).delete(project_handler::delete_project),
+        )
         .route("/admin/categories", post(category_handler::create_category))
         .route(
             "/admin/categories/:id",

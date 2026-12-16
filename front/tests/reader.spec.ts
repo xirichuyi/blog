@@ -11,7 +11,8 @@ const epubFixture = readFile(path.resolve('tests/fixtures/reader.epub')).then(by
 async function mock(page: Page, server: Server, format = 'epub') {
   const book = { id: 1, title: 'Reader test', author: 'Test', notes: '', progress: 0, reading_status: 'reading', files: [{ id: 7, format, file_url: `/reader.${format}` }] }
   await page.route('**/api/**', route => route.fulfill({ json: { code: 200, message: 'ok', data: [] } }))
-  await page.route('**/api/books', route => route.fulfill({ json: { code: 200, message: 'ok', data: [book] } }))
+  // The signed-in owner's shelf comes from the admin list, which also includes hidden books.
+  await page.route(/\/api\/(admin\/)?books$/, route => route.fulfill({ json: { code: 200, message: 'ok', data: [book] } }))
   await page.route('**/api/auth/session', route => route.fulfill({ status: server.guest ? 401 : 200, json: { code: server.guest ? 401 : 200, message: 'session', data: server.guest ? null : account } }))
   await page.route('**/api/books/1/files/7/reader', async route => {
     if (server.offline) return route.abort()
