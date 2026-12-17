@@ -62,7 +62,6 @@ function rememberRecent(id: string) {
 interface Group {
   label: string
   items: SearchItem[]
-  top?: boolean
 }
 
 /** Groups ranked results by kind; a group sits where its best result ranked. */
@@ -101,6 +100,7 @@ export default function SearchPalette({ open, onOpenChange }: { open: boolean; o
   const [active, setActive] = useState(0)
   const [recent, setRecent] = useState<string[]>([])
   const listRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (!open || authLoading) return
@@ -126,7 +126,7 @@ export default function SearchPalette({ open, onOpenChange }: { open: boolean; o
       if (!index) return []
       // The best result leads on its own, as Spotlight's top hit.
       const [top, ...rest] = index.search(trimmed)
-      return top ? [{ label: '最佳匹配', items: [top], top: true }, ...group(rest)] : []
+      return top ? [{ label: '最佳匹配', items: [top] }, ...group(rest)] : []
     }
     // Before typing, like Spotlight, the bar alone; or what was opened lately.
     const recentItems = index ? recent.flatMap((id) => index.items.get(id) ?? []) : []
@@ -176,9 +176,11 @@ export default function SearchPalette({ open, onOpenChange }: { open: boolean; o
         <DialogPrimitive.Overlay className="site-search-overlay" />
         <DialogPrimitive.Content className="site-search" aria-describedby={undefined}>
           <DialogPrimitive.Title className="sr-only">搜索</DialogPrimitive.Title>
+          <div className="site-search-head">
           <div className="site-search-bar">
             <Search aria-hidden="true" />
             <input
+              ref={inputRef}
               autoFocus
               value={query}
               onChange={(event) => setQuery(event.target.value)}
@@ -196,9 +198,20 @@ export default function SearchPalette({ open, onOpenChange }: { open: boolean; o
             />
             {loading && <Loader2 className="animate-spin" aria-label="正在载入" />}
           </div>
+          {/* Phones: the search fills the screen, and is left by this. */}
+          <DialogPrimitive.Close className="site-search-cancel">取消</DialogPrimitive.Close>
+          </div>
 
           {(flat.length > 0 || (trimmed && index) || failed) && (
-            <div ref={listRef} id="site-search-results" role="listbox" aria-label="搜索结果" className="site-search-panel">
+            <div
+              ref={listRef}
+              id="site-search-results"
+              role="listbox"
+              aria-label="搜索结果"
+              className="site-search-panel"
+              // Scrolling the results on a phone puts the keyboard away, as iOS does.
+              onTouchMove={() => inputRef.current?.blur()}
+            >
               {groups.map((g) => (
                 <div key={g.label} role="group" aria-label={g.label}>
                   <div className="site-search-group" aria-hidden="true">{g.label}</div>
@@ -214,7 +227,6 @@ export default function SearchPalette({ open, onOpenChange }: { open: boolean; o
                         role="option"
                         aria-selected={at === active}
                         data-active={at === active}
-                        data-top={g.top || undefined}
                         className="site-search-item"
                         onPointerMove={() => at !== active && setActive(at)}
                         onClick={() => choose(item)}
@@ -226,9 +238,10 @@ export default function SearchPalette({ open, onOpenChange }: { open: boolean; o
                             {item.locked && <Lock className="size-3 shrink-0 opacity-70" aria-label="已加密" />}
                             {item.hidden && <span className="site-search-badge">仅自己可见</span>}
                           </span>
-                          {passage
-                            ? <span className="site-search-sub"><Highlighted text={passage} words={words} /></span>
-                            : item.meta && <span className="site-search-sub">{item.meta}</span>}
+                          {/* Always a second line, so every row stands the same height. */}
+                          <span className="site-search-sub">
+                            {passage ? <Highlighted text={passage} words={words} /> : item.meta || KIND_LABEL[item.kind]}
+                          </span>
                         </span>
                         {item.external
                           ? <ArrowUpRight className="site-search-trail" aria-label="在新标签页打开" />

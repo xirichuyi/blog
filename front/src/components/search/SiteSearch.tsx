@@ -12,7 +12,8 @@ function sparingConnection(): boolean {
 }
 
 /**
- * Mounts the site search once it is first opened (⌘K / Ctrl+K, or the Dock).
+ * Mounts the site search once it is first opened (⌘K / Ctrl+K, or the Dock),
+ * or once its code has been fetched ahead.
  * Its code and index are fetched ahead, a few seconds after the page has
  * loaded (its own data first) and once the browser is idle, so the first
  * search opens at once; not on a connection that should be spared.
@@ -32,7 +33,9 @@ export function SiteSearch() {
     let delay = 0
     const prefetch = () => {
       const run = () => {
-        void loadPalette()
+        // Mounted (closed) once its code is here, so a tap opens it in that
+        // same tap, the field focused: iOS shows the keyboard only then.
+        void loadPalette().then(() => setMounted(true), () => {})
         void import('@/lib/search').then(({ loadSearchIndex }) => loadSearchIndex(owner)).catch(() => {})
       }
       delay = window.setTimeout(() => {
