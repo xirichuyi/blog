@@ -64,6 +64,20 @@ impl Post {
     }
 }
 
+/// 站内搜索索引里的一篇文章：完整的 Markdown 正文，供前端建立全文索引。
+/// 访客拿到的加密文章只有标题、分类和标签，正文为空。
+#[derive(Debug, Clone, Serialize)]
+pub struct SearchDocument {
+    pub id: i64,
+    pub title: String,
+    pub content: String,
+    pub category_name: Option<String>,
+    pub tags: Vec<String>,
+    pub status: i32,
+    pub locked: bool,
+    pub created_at: DateTime<Utc>,
+}
+
 #[derive(Debug, Clone, Copy, Serialize)]
 #[repr(i32)]
 pub enum PostStatus {

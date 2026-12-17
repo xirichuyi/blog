@@ -1,8 +1,9 @@
 import { useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { m, useMotionValue, useReducedMotion, useSpring, useTransform, type MotionValue } from 'framer-motion'
-import { Home, FileText, Wrench, Moon, Sun, BookOpen, type LucideIcon } from 'lucide-react'
+import { Home, FileText, Wrench, Moon, Sun, BookOpen, Search, type LucideIcon } from 'lucide-react'
 import { useTheme } from '@/providers/theme'
+import { useSiteUI } from '@/providers/site-ui'
 import { cn } from '@/lib/utils'
 
 const NAV: { to: string; label: string; icon: LucideIcon }[] = [
@@ -84,6 +85,7 @@ export function Dock() {
   const navigate = useNavigate()
   const location = useLocation()
   const { theme, toggle } = useTheme()
+  const { setSearchOpen } = useSiteUI()
   const reduceMotion = useReducedMotion()
   const mouseX = useMotionValue(Infinity)
 
@@ -102,6 +104,11 @@ export function Dock() {
         ))}
 
         <span className="mx-1 mb-2 w-px self-stretch bg-border" />
+
+        {/* Phones have no ⌘K: search sits in the Dock there. */}
+        <span className="contents md:hidden">
+          <DockItem mouseX={mouseX} icon={Search} showTooltip={false} label="搜索" onClick={() => setSearchOpen(true)} />
+        </span>
 
         <DockItem
           mouseX={mouseX}

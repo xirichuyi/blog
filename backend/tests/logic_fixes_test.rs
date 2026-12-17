@@ -427,3 +427,49 @@ async fn locked_posts_hide_content_until_the_password_matches() {
         UnlockOutcome::NotFound
     ));
 }
+
+#[tokio::test]
+async fn search_documents_never_reveal_what_a_visitor_cannot_read() {
+    let database = setup_test_db().await;
+    let service = post_service(database.clone());
+
+    let mut public = create_request("公开文章", None);
+    public.content = "搜索引擎的全文索引".to_string();
+    service
+        .create_post(public)
+        .await
+        .expect("create public post");
+
+    let mut locked = create_request("加锁文章", None);
+    locked.content = "只有密码才能看到的正文".to_string();
+    locked.password = Some("open sesame".to_string());
+    service
+        .create_post(locked)
+        .await
+        .expect("create locked post");
+
+    let mut draft = create_request("草稿文章", None);
+    draft.status = Some(PostStatus::Draft);
+    draft.content = "还没写完".to_string();
+    service.create_post(draft).await.expect("create draft");
+
+    // Visitors: published posts only, a locked one without its body.
+    let visible = service.search_documents(false).await.expect("public index");
+    let titles: Vec<&str> = visible.iter().map(|doc| doc.title.as_str()).collect();
+    assert_eq!(titles.len(), 2);
+    assert!(titles.contains(&"公开文章") && titles.contains(&"加锁文章"));
+    let sealed = visible
+        .iter()
+        .find(|doc| doc.locked)
+        .expect("locked post listed");
+    assert!(sealed.content.is_empty());
+    let json = serde_json::to_string(&visible).expect("serialize index");
+    assert!(!json.contains("只有密码") && !json.contains("还没写完") && !json.contains("password"));
+    assert!(json.contains("搜索引擎的全文索引"));
+
+    // The owner: drafts too, and every body.
+    let everything = service.search_documents(true).await.expect("admin index");
+    assert_eq!(everything.len(), 3);
+    let json = serde_json::to_string(&everything).expect("serialize admin index");
+    assert!(json.contains("只有密码") && json.contains("还没写完"));
+}

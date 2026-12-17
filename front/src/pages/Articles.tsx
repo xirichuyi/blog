@@ -1,6 +1,6 @@
 import { HoverSurface } from '@/components/HoverSurface'
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { Lock, PenLine } from 'lucide-react'
 import { listArticles, getCategories, getTags, toArticle, type Article, type Category, type Tag } from '@/services/api'
 import { adminListPosts, POST_STATUS } from '@/services/admin'
@@ -10,6 +10,12 @@ import { useLockedArticleGate } from '@/components/article/ArticleLock'
 import { cn } from '@/lib/utils'
 
 type Filter = { type: 'category' | 'tag' | null; value: string | null }
+
+/** A filter handed over by a link, such as a category or tag chosen in the site search. */
+function linkedFilter(state: unknown): Filter | null {
+  const filter = (state as { filter?: Filter } | null)?.filter
+  return filter && (filter.type === 'category' || filter.type === 'tag') && typeof filter.value === 'string' ? filter : null
+}
 
 /** What the owner sees beside an unpublished title; drafts and private posts alike are only theirs to see. */
 const UNPUBLISHED: Record<number, string> = { [POST_STATUS.Draft]: '仅自己可见', [POST_STATUS.Private]: '仅自己可见' }
@@ -57,7 +63,14 @@ export default function Articles() {
   const [all, setAll] = useState<ListedArticle[] | null>(null)
   const [cats, setCats] = useState<Category[]>([])
   const [tags, setTags] = useState<Tag[]>([])
-  const [filter, setFilter] = useState<Filter>({ type: null, value: null })
+  const location = useLocation()
+  const [filter, setFilter] = useState<Filter>(() => linkedFilter(location.state) ?? { type: null, value: null })
+
+  // Also when the archive is already open and the search picks another term.
+  useEffect(() => {
+    const linked = linkedFilter(location.state)
+    if (linked) setFilter(linked)
+  }, [location.key, location.state])
 
   useEffect(() => {
     if (authLoading) return

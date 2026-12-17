@@ -1,7 +1,7 @@
 use crate::database::DatabasePool;
 use crate::models::{
     AdjacentPost, AdjacentPosts, CreatePostRequest, NullablePatch, Post, PostListQuery, PostStatus,
-    UpdatePostRequest,
+    SearchDocument, UpdatePostRequest,
 };
 use crate::utils::{error::Result, text::truncate_safely};
 use sqlx::Row;
@@ -362,6 +362,60 @@ impl PostRepository {
         }
 
         Ok((posts_with_complete_info, total))
+    }
+
+    /// 站内搜索的全部文档。`include_unpublished` 仅供后台：包含草稿和私密文章，
+    /// 并保留加密文章的正文；公开调用只返回已发布文章，加密文章去掉正文。
+    pub async fn search_documents(
+        pool: &DatabasePool,
+        include_unpublished: bool,
+    ) -> Result<Vec<SearchDocument>> {
+        let rows = sqlx::query(
+            "SELECT p.id, p.title, p.content, p.status, p.created_at, c.name AS category_name,
+                    p.password_hash IS NOT NULL AS locked
+             FROM posts p
+             LEFT JOIN categories c ON p.category_id = c.id
+             WHERE p.status != ? AND (? OR p.status = ?)
+             ORDER BY p.created_at DESC, p.id DESC",
+        )
+        .bind(PostStatus::Deleted as i32)
+        .bind(include_unpublished)
+        .bind(PostStatus::Published as i32)
+        .fetch_all(pool)
+        .await?;
+
+        let post_ids = rows.iter().map(|row| row.get("id")).collect::<Vec<i64>>();
+        let mut tags_by_post = Self::load_tags_for_posts(pool, &post_ids).await?;
+
+        Ok(rows
+            .into_iter()
+            .map(|row| {
+                let id: i64 = row.get("id");
+                let locked: bool = row.get("locked");
+                SearchDocument {
+                    id,
+                    title: row.get("title"),
+                    content: if locked && !include_unpublished {
+                        String::new()
+                    } else {
+                        row.get("content")
+                    },
+                    category_name: row.get("category_name"),
+                    tags: tags_by_post
+                        .remove(&id)
+                        .unwrap_or_default()
+                        .into_iter()
+                        .map(|tag| tag.name)
+                        .collect(),
+                    status: row.get("status"),
+                    locked,
+                    created_at: row
+                        .get::<Option<chrono::NaiveDateTime>, _>("created_at")
+                        .unwrap_or_default()
+                        .and_utc(),
+                }
+            })
+            .collect())
     }
 
     async fn load_tags_for_posts(

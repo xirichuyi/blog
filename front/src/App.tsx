@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { Navigate, Routes, Route } from 'react-router-dom'
 import { Layout } from '@/components/layout/Layout'
 import { AdminAuthProvider } from '@/providers/admin-auth'
+import { SiteSearch } from '@/components/search/SiteSearch'
 
 const Home = lazy(() => import('@/pages/Home'))
 const Articles = lazy(() => import('@/pages/Articles'))
@@ -19,6 +20,7 @@ const NotFound = lazy(() => import('@/pages/NotFound'))
 export default function App() {
   return (
     <AdminAuthProvider>
+    <SiteSearch />
     <Suspense
       fallback={
         <div className="flex min-h-[40vh] items-center justify-center text-sm text-muted-foreground">

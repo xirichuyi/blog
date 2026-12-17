@@ -1,6 +1,6 @@
 // Owner API client: editing happens in place on the public pages once the
 // owner signs in with Google. Authentication is a same-origin HttpOnly cookie.
-import type { Category, Tag, About, Book, ChangelogEntry, Project, ReadingStatus } from './api'
+import type { Category, Tag, About, Book, ChangelogEntry, Project, ReadingStatus, SearchDocument } from './api'
 import { ApiError, apiRequest, type ApiPage } from './http'
 
 export const ADMIN_AUTH_EXPIRED_EVENT = 'blog-admin-auth-expired'
@@ -79,6 +79,11 @@ export async function logoutAdmin(): Promise<void> {
 export async function adminListPosts(): Promise<AdminPost[]> {
   const page = await req<ApiPage<AdminPost>>(`/admin/posts?page=1&page_size=500`)
   return page.items
+}
+
+/** The owner's search index: drafts, private posts and locked bodies too. */
+export async function adminGetSearchIndex(): Promise<SearchDocument[]> {
+  return adminRequest<SearchDocument[]>('/admin/search')
 }
 
 export async function adminGetPost(id: number | string): Promise<AdminPost> {

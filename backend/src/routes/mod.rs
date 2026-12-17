@@ -121,6 +121,7 @@ pub async fn create_app(database: Database, config: &Config) -> Router {
         .route("/posts/:id/unlock", post(post_handler::unlock_post))
         .route("/posts/:id/adjacent", get(post_handler::get_adjacent_posts))
         .route("/posts/:id/tags", get(post_handler::get_post_tags_public))
+        .route("/search", get(post_handler::search_index))
         .route("/categories", get(category_handler::list_categories))
         .route("/tags", get(tag_handler::list_tags))
         .route("/about", get(about_handler::get_about))
@@ -171,6 +172,7 @@ pub async fn create_app(database: Database, config: &Config) -> Router {
                 .delete(post_handler::delete_post),
         )
         .route("/admin/posts/:id/tags", put(post_handler::update_post_tags))
+        .route("/admin/search", get(post_handler::admin_search_index))
         // Unified R2 direct-upload sessions. File bytes never pass through this API.
         .route(
             "/admin/uploads",

@@ -4,6 +4,9 @@ interface SiteUI {
   zen: boolean
   toggleZen: () => void
   exitZen: () => void
+  /** The site search, opened with ⌘K / Ctrl+K or the Dock on phones. */
+  searchOpen: boolean
+  setSearchOpen: (open: boolean) => void
 }
 
 const SiteUIContext = createContext<SiteUI | null>(null)
@@ -12,6 +15,7 @@ export function SiteUIProvider({ children }: { children: ReactNode }) {
   const [zen, setZen] = useState(false)
   const toggleZen = useCallback(() => setZen((value) => !value), [])
   const exitZen = useCallback(() => setZen(false), [])
+  const [searchOpen, setSearchOpen] = useState(false)
 
   useEffect(() => {
     document.documentElement.toggleAttribute('data-zen', zen)
@@ -23,6 +27,11 @@ export function SiteUIProvider({ children }: { children: ReactNode }) {
       if (event.key === 'Escape') {
         setZen(false)
       }
+      // ⌘K on a Mac, Ctrl+K elsewhere; a focused editor that handles it keeps it.
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'k' && !event.defaultPrevented) {
+        event.preventDefault()
+        setSearchOpen((open) => !open)
+      }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
@@ -33,8 +42,10 @@ export function SiteUIProvider({ children }: { children: ReactNode }) {
       zen,
       toggleZen,
       exitZen,
+      searchOpen,
+      setSearchOpen,
     }),
-    [exitZen, toggleZen, zen],
+    [exitZen, searchOpen, toggleZen, zen],
   )
 
   return <SiteUIContext.Provider value={value}>{children}</SiteUIContext.Provider>

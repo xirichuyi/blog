@@ -1,6 +1,6 @@
 use crate::models::{
-    ApiResponse, CreatePostRequest, Page, PostListQuery, PostStatus, UnlockPostRequest,
-    UpdatePostRequest, UpdatePostTagsRequest,
+    ApiResponse, CreatePostRequest, Page, PostListQuery, PostStatus, SearchDocument,
+    UnlockPostRequest, UpdatePostRequest, UpdatePostTagsRequest,
 };
 use crate::services::post_service::UnlockOutcome;
 use crate::services::Services;
@@ -109,6 +109,20 @@ pub async fn list_posts(
 ) -> ApiResult<Page<crate::models::Post>> {
     query.status = Some(PostStatus::Published);
     list_posts_inner(services, query).await
+}
+
+/// GET /api/search —— 站内搜索索引：已发布文章的完整正文（加密文章不含正文）。
+pub async fn search_index(State(services): State<Services>) -> ApiResult<Vec<SearchDocument>> {
+    let documents = services.post.search_documents(false).await?;
+    Ok(Json(ApiResponse::success(documents)))
+}
+
+/// GET /api/admin/search —— 后台的搜索索引：另含草稿、私密文章和加密文章的正文。
+pub async fn admin_search_index(
+    State(services): State<Services>,
+) -> ApiResult<Vec<SearchDocument>> {
+    let documents = services.post.search_documents(true).await?;
+    Ok(Json(ApiResponse::success(documents)))
 }
 
 pub async fn admin_get_post(

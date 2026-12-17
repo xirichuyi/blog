@@ -331,6 +331,22 @@ export interface Project {
   sort_order: number
 }
 
+/** One post as the site search indexes it; a locked post comes without its body. */
+export interface SearchDocument {
+  id: number
+  title: string
+  content: string
+  category_name: string | null
+  tags: string[]
+  status: number
+  locked: boolean
+  created_at: string
+}
+
+export async function getSearchIndex(): Promise<SearchDocument[]> {
+  return apiRequest<SearchDocument[]>('/search')
+}
+
 export async function listProjects(signal?: AbortSignal): Promise<Project[]> {
   return apiRequest<Project[]>('/projects', { signal })
 }

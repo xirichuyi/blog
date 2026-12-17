@@ -1,0 +1,272 @@
+/* Site search, after macOS Spotlight: a floating glass capsule with large
+   type, and the results in a glass panel of their own beneath it. The page is
+   not dimmed; the choice is a soft wash of the theme's sage. Global theme
+   tokens only: it floats over every page, in light and dark. */
+
+.site-search-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: transparent;
+}
+
+.site-search {
+  --glass: hsl(var(--background) / 0.72);
+  --glass-edge: hsl(var(--background) / 0.9);
+  --glass-border: hsl(var(--foreground) / 0.1);
+  --glass-shadow: 0 30px 90px hsl(var(--foreground) / 0.18), 0 8px 24px hsl(var(--foreground) / 0.08);
+
+  position: fixed;
+  top: max(0.75rem, 18vh);
+  left: 50%;
+  z-index: 61;
+  display: flex;
+  width: min(42rem, calc(100% - 1.5rem));
+  max-height: calc(100dvh - max(0.75rem, 18vh) - 0.75rem);
+  flex-direction: column;
+  gap: 0.6rem;
+  transform: translateX(-50%);
+  animation: site-search-in 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-theme='dark'] .site-search {
+  --glass: hsl(var(--background) / 0.66);
+  --glass-edge: hsl(var(--foreground) / 0.12);
+  --glass-border: hsl(var(--foreground) / 0.12);
+  --glass-shadow: 0 30px 90px hsl(0 0% 0% / 0.5), 0 8px 24px hsl(0 0% 0% / 0.3);
+}
+
+.site-search:focus {
+  outline: none;
+}
+
+.site-search-bar,
+.site-search-panel {
+  border: 1px solid var(--glass-border);
+  background: var(--glass);
+  box-shadow: 0 1px 0 var(--glass-edge) inset, var(--glass-shadow);
+  backdrop-filter: blur(40px) saturate(1.8);
+}
+
+.site-search-bar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.85rem;
+  border-radius: 9999px;
+  padding: 0 1.4rem;
+  height: 3.6rem;
+}
+
+.site-search-bar > svg {
+  width: 1.35rem;
+  height: 1.35rem;
+  flex-shrink: 0;
+  color: hsl(var(--muted-foreground));
+}
+
+.site-search-bar input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: hsl(var(--foreground));
+  font-size: 1.4rem;
+  font-weight: 300;
+  letter-spacing: -0.01em;
+  outline: none;
+}
+
+.site-search-bar input::placeholder {
+  color: hsl(var(--muted-foreground) / 0.7);
+}
+
+.site-search-panel {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 1.25rem;
+  padding: 0.3rem 0.35rem 0.35rem;
+  scrollbar-width: none;
+  animation: site-search-in 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.site-search-group {
+  padding: 0.5rem 0.65rem 0.2rem;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.site-search-item {
+  display: flex;
+  cursor: default;
+  align-items: center;
+  gap: 0.6rem;
+  border-radius: 0.65rem;
+  padding: 0.3rem 0.6rem 0.3rem 0.4rem;
+  user-select: none;
+}
+
+.site-search-item[data-active='true'] {
+  background: hsl(var(--primary) / 0.12);
+}
+
+[data-theme='dark'] .site-search-item[data-active='true'] {
+  background: hsl(var(--primary) / 0.16);
+}
+
+/* Each kind its own quiet tint of the theme, as Spotlight shows app icons. */
+.site-search-icon {
+  --tint: var(--primary);
+  display: grid;
+  width: 1.6rem;
+  height: 1.6rem;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 0.45rem;
+  background: hsl(var(--tint) / 0.12);
+  color: hsl(var(--tint));
+}
+
+.site-search-icon[data-kind='project'] { --tint: 200 25% 42%; }
+.site-search-icon[data-kind='book'] { --tint: 28 35% 45%; }
+.site-search-icon[data-kind='page'],
+.site-search-icon[data-kind='command'] { --tint: var(--muted-foreground); }
+
+[data-theme='dark'] .site-search-icon[data-kind='project'] { --tint: 200 30% 68%; }
+[data-theme='dark'] .site-search-icon[data-kind='book'] { --tint: 28 40% 68%; }
+
+.site-search-icon > svg {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+.site-search-item[data-active='true'] .site-search-icon {
+  background: hsl(var(--tint) / 0.2);
+}
+
+.site-search-item[data-top] {
+  padding-top: 0.4rem;
+  padding-bottom: 0.4rem;
+}
+
+.site-search-item[data-top] .site-search-icon {
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 0.55rem;
+}
+
+.site-search-item[data-top] .site-search-icon > svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.site-search-item[data-top] .site-search-title {
+  font-size: 0.9rem;
+}
+
+.site-search-title {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.84rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.site-search-sub {
+  display: block;
+  overflow: hidden;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.7rem;
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.site-search mark {
+  border-radius: 0.2rem;
+  background: hsl(var(--primary) / 0.16);
+  color: inherit;
+}
+
+.site-search-badge {
+  flex-shrink: 0;
+  border: 1px solid currentColor;
+  border-radius: 9999px;
+  padding: 0 0.4rem;
+  font-size: 0.625rem;
+  font-weight: 400;
+  line-height: 1.5;
+  opacity: 0.7;
+}
+
+.site-search-trail {
+  flex-shrink: 0;
+  color: hsl(var(--muted-foreground));
+}
+
+svg.site-search-trail {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.site-search-kind {
+  font-size: 0.7rem;
+  opacity: 0;
+}
+
+.site-search-item[data-active='true'] .site-search-trail {
+  opacity: 1;
+}
+
+.site-search-empty {
+  padding: 1.4rem 0.75rem;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.86rem;
+  line-height: 1.8;
+  text-align: center;
+}
+
+.site-search-empty button {
+  color: hsl(var(--primary));
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@keyframes site-search-in {
+  from { opacity: 0; transform: translateX(-50%) scale(0.96); }
+}
+
+.site-search-panel {
+  animation-name: site-search-panel-in;
+}
+
+@keyframes site-search-panel-in {
+  from { opacity: 0; transform: translateY(-4px); }
+}
+
+/* Phones: at the top of the screen, above the keyboard. */
+@media (max-width: 47.99rem) {
+  .site-search {
+    top: 0.75rem;
+    max-height: calc(100dvh - 1.5rem);
+  }
+
+  .site-search-bar {
+    height: 3.1rem;
+    padding: 0 1.1rem;
+  }
+
+  .site-search-bar input {
+    font-size: 1.15rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-search,
+  .site-search-panel {
+    animation: none;
+  }
+}

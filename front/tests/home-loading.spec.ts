@@ -17,7 +17,7 @@ async function routeHome(page: Page, signedIn: boolean) {
   })
 }
 
-test('a visitor\'s home page does not load the owner menu or the lock dialog', async ({ page }) => {
+test('a visitor\'s home page does not load the owner menu, the lock dialog or the search', async ({ page }) => {
   await routeHome(page, false)
   const modules: string[] = []
   page.on('request', request => modules.push(new URL(request.url()).pathname))
@@ -25,7 +25,7 @@ test('a visitor\'s home page does not load the owner menu or the lock dialog', a
   await expect(page.getByRole('button', { name: '登录以编辑' })).toBeVisible({ timeout: 15000 })
   await expect(page.getByText('加锁文章')).toBeVisible()
   await page.waitForLoadState('networkidle')
-  expect(modules.filter(path => /OwnerMenu|LockedArticleDialog|dropdown-menu|ui\/dialog/.test(path))).toEqual([])
+  expect(modules.filter(path => /OwnerMenu|LockedArticleDialog|SearchPalette|minisearch|dropdown-menu|ui\/dialog/.test(path))).toEqual([])
 
   // Clicking a locked article fetches the dialog then.
   await page.getByText('加锁文章').click()
