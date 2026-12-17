@@ -90,6 +90,9 @@ implementations from drifting apart.
 
 - `pages/` holds route screens, `pages/tools/` for
   tools. A page's own stylesheet sits next to it (`Books.css`).
+- `styles/` holds the shared stylesheet in parts (`theme`, `site`, `base`,
+  `article`, `markdown`, `responsive`); `index.css` imports them in the order
+  they cascade, so a rule keeps its place when it moves between parts.
 - `components/ui/` holds shadcn primitives only.
 - Feature components go in `components/<feature>/` (`article`, `books`,
   `owner`, `layout`, `tools`, `giscus`). Only components shared by several
