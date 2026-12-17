@@ -1,11 +1,12 @@
 import {
+  lazy,
   memo,
+  Suspense,
   useEffect,
   useMemo,
   useRef,
   useState,
   type ComponentPropsWithoutRef,
-  type CSSProperties,
 } from 'react'
 import PhotoSwipeLightbox from 'photoswipe/lightbox'
 import 'photoswipe/style.css'
@@ -13,29 +14,7 @@ import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkBreaks from 'remark-breaks'
 import rehypeSlug from 'rehype-slug'
-import { PrismLight as SyntaxHighlighter } from 'react-syntax-highlighter'
-import { oneDark, oneLight } from 'react-syntax-highlighter/dist/esm/styles/prism'
-import bash from 'react-syntax-highlighter/dist/esm/languages/prism/bash'
-import c from 'react-syntax-highlighter/dist/esm/languages/prism/c'
-import csharp from 'react-syntax-highlighter/dist/esm/languages/prism/csharp'
-import css from 'react-syntax-highlighter/dist/esm/languages/prism/css'
-import go from 'react-syntax-highlighter/dist/esm/languages/prism/go'
-import graphql from 'react-syntax-highlighter/dist/esm/languages/prism/graphql'
-import javascript from 'react-syntax-highlighter/dist/esm/languages/prism/javascript'
-import jsx from 'react-syntax-highlighter/dist/esm/languages/prism/jsx'
-import json from 'react-syntax-highlighter/dist/esm/languages/prism/json'
-import markdown from 'react-syntax-highlighter/dist/esm/languages/prism/markdown'
-import php from 'react-syntax-highlighter/dist/esm/languages/prism/php'
-import powershell from 'react-syntax-highlighter/dist/esm/languages/prism/powershell'
-import python from 'react-syntax-highlighter/dist/esm/languages/prism/python'
-import ruby from 'react-syntax-highlighter/dist/esm/languages/prism/ruby'
-import rust from 'react-syntax-highlighter/dist/esm/languages/prism/rust'
-import shellSession from 'react-syntax-highlighter/dist/esm/languages/prism/shell-session'
-import sql from 'react-syntax-highlighter/dist/esm/languages/prism/sql'
-import toml from 'react-syntax-highlighter/dist/esm/languages/prism/toml'
-import tsx from 'react-syntax-highlighter/dist/esm/languages/prism/tsx'
-import typescript from 'react-syntax-highlighter/dist/esm/languages/prism/typescript'
-import yaml from 'react-syntax-highlighter/dist/esm/languages/prism/yaml'
+import { PlainCode } from './CodePlain'
 import { Check, ChevronLeft, ChevronRight, Copy, ExternalLink, Link2 } from 'lucide-react'
 import {
   decodeGalleryItems,
@@ -47,51 +26,22 @@ import {
 import { useTheme } from '@/providers/theme'
 import { cn } from '@/lib/utils'
 
+// Highlighting is fetched by the first code block; until then the code shows plain.
+const CodeHighlight = lazy(() => import('./CodeHighlight'))
+
 const VIDEO_ALT_PREFIX = 'BLOGVIDEO:'
 const VIDEO_TAG_PATTERN = /<video\s+[^>]*data-blog-video="true"[^>]*><\/video>/gi
 const VIDEO_DIRECTIVE_PATTERN = /:::video(?:\s+\{([^}\r\n]*)\})?\s*:::/gi
 
-for (const [name, language] of Object.entries({
-  bash,
-  c,
-  csharp,
-  css,
-  go,
-  graphql,
-  javascript,
-  jsx,
-  json,
-  markdown,
-  php,
-  powershell,
-  python,
-  ruby,
-  rust,
-  'shell-session': shellSession,
-  sql,
-  toml,
-  tsx,
-  typescript,
-  yaml,
-})) {
-  SyntaxHighlighter.registerLanguage(name, language)
-}
-SyntaxHighlighter.registerLanguage('sh', bash)
-SyntaxHighlighter.registerLanguage('shell', bash)
-SyntaxHighlighter.registerLanguage('js', javascript)
-SyntaxHighlighter.registerLanguage('ts', typescript)
-SyntaxHighlighter.registerLanguage('cs', csharp)
-SyntaxHighlighter.registerLanguage('md', markdown)
-SyntaxHighlighter.registerLanguage('yml', yaml)
 
 const CodeBlock = memo(function CodeBlock({
   language,
   text,
-  style,
+  dark,
 }: {
   language: string
   text: string
-  style: Record<string, CSSProperties>
+  dark: boolean
 }) {
   const [copied, setCopied] = useState(false)
   const resetTimer = useRef<number | null>(null)
@@ -129,24 +79,9 @@ const CodeBlock = memo(function CodeBlock({
           {copied ? 'Copied' : 'Copy'}
         </button>
       </div>
-      <SyntaxHighlighter
-        language={language}
-        style={style}
-        PreTag="div"
-        customStyle={{
-          margin: 0,
-          padding: '1.25rem 1.35rem 1.4rem',
-          background: 'transparent',
-          fontSize: 13,
-          lineHeight: 1.75,
-        }}
-        codeTagProps={{
-          className: 'md-code-source',
-          style: { fontFamily: 'var(--font-code)' },
-        }}
-      >
-        {text}
-      </SyntaxHighlighter>
+      <Suspense fallback={<PlainCode text={text} />}>
+        <CodeHighlight language={language} text={text} dark={dark} />
+      </Suspense>
     </div>
   )
 })
@@ -504,7 +439,7 @@ interface MarkdownProps {
 export const Markdown = memo(function Markdown({ content, className, enableLightbox = true }: MarkdownProps) {
   const { theme } = useTheme()
   const markdownRef = useRef<HTMLDivElement>(null)
-  const codeTheme = (theme === 'dark' ? oneDark : oneLight) as Record<string, CSSProperties>
+  const dark = theme === 'dark'
   const renderContent = useMemo(() => markdownWithMediaPlaceholders(content), [content])
 
   useEffect(() => {
@@ -607,7 +542,7 @@ export const Markdown = memo(function Markdown({ content, className, enableLight
             <CodeBlock
               language={languageMatch?.[1] || 'text'}
               text={rawText.replace(/\n$/, '')}
-              style={codeTheme}
+              dark={dark}
             />
           )
         }
@@ -618,7 +553,7 @@ export const Markdown = memo(function Markdown({ content, className, enableLight
         )
       },
     }),
-    [codeTheme, enableLightbox],
+    [dark, enableLightbox],
   )
 
   return (

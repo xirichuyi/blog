@@ -1,6 +1,6 @@
 // Typed API client for the Rust/Axum blog backend.
 // In prod the SPA is same-origin behind nginx; media assets are public R2 URLs.
-import { ApiError, apiRequest, apiUrl, assetUrl, type ApiPage } from './http'
+import { ApiError, apiRequest, apiUrl, assetUrl, sharedRequest, type ApiPage } from './http'
 import { stripMarkdown } from '@/lib/markdown-text'
 
 export interface Article {
@@ -247,7 +247,7 @@ export async function getTags(): Promise<Tag[]> {
 }
 
 export async function getAbout(): Promise<About> {
-  const about = await apiRequest<{ title: string; subtitle: string; content: string; photo_url?: string }>('/about')
+  const about = await sharedRequest<{ title: string; subtitle: string; content: string; photo_url?: string }>('/about')
   return {
     title: about.title,
     subtitle: about.subtitle,
@@ -288,7 +288,7 @@ export async function getHealth(): Promise<HealthStatus> {
 }
 
 export async function listBooks(): Promise<Book[]> {
-  return apiRequest<Book[]>('/books')
+  return sharedRequest<Book[]>('/books')
 }
 
 export function bookFileContentUrl(file: BookFile): string {
@@ -330,5 +330,5 @@ export async function getSearchIndex(): Promise<SearchDocument[]> {
 }
 
 export async function listProjects(signal?: AbortSignal): Promise<Project[]> {
-  return apiRequest<Project[]>('/projects', { signal })
+  return sharedRequest<Project[]>('/projects', signal)
 }
