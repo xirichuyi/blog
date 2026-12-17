@@ -520,3 +520,51 @@ async fn bookmarked_sites_are_a_section_of_their_own_on_the_projects_page() {
 
     assert!(service.create(request("x", Some("other"))).await.is_err());
 }
+
+#[tokio::test]
+async fn concurrent_saves_wait_for_each_other_instead_of_failing() {
+    // A file database through the application's own pool, which has several
+    // connections; the other tests use one in-memory connection.
+    let path = std::env::temp_dir().join(format!("blog-test-{}.db", uuid::Uuid::new_v4()));
+    let database = Database::new(&format!("sqlite:{}", path.display()))
+        .await
+        .expect("open file database");
+    database.migrate().await.expect("run migrations");
+    let service = Arc::new(post_service(database.clone()));
+    let post = service
+        .create_post(create_request("saved many times", None))
+        .await
+        .expect("create post");
+
+    // Each save reads the post and then writes it, in one transaction.
+    let saves = (0..24).map(|n| {
+        let service = Arc::clone(&service);
+        tokio::spawn(async move {
+            service
+                .update_post(
+                    post.id,
+                    UpdatePostRequest {
+                        title: Some(format!("title {n}")),
+                        cover_url: NullablePatch::Missing,
+                        content: Some(format!("body {n}")),
+                        category_id: NullablePatch::Missing,
+                        status: None,
+                        post_images: NullablePatch::Missing,
+                        tag_ids: Some(vec![]),
+                        password: NullablePatch::Missing,
+                    },
+                )
+                .await
+        })
+    });
+    for save in saves.collect::<Vec<_>>() {
+        save.await
+            .expect("save task")
+            .expect("a concurrent save must not fail with a locked database");
+    }
+
+    database.pool().close().await;
+    for suffix in ["", "-wal", "-shm"] {
+        let _ = std::fs::remove_file(format!("{}{suffix}", path.display()));
+    }
+}

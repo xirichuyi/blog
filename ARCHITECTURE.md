@@ -54,9 +54,11 @@ implementations from drifting apart.
 - R2 stores images, videos, and ebook files.
 - The backend service runs as `www-data`; the database directory and all SQLite
   sidecar files must remain owned and writable by that account.
-- The SQLite pool has one connection while the SQLx bundled SQLite version
-  predates the upstream WAL-reset race fix. Revisit the pool size after SQLx can
-  use a fixed SQLite release.
+- The SQLite pool has four connections. The bundled SQLite must stay at 3.51.3
+  or later, which has the WAL-reset race fix (`sqlite-bundled` in
+  `Cargo.toml`). A transaction that writes starts with `begin_write`
+  (`BEGIN IMMEDIATE`): with several connections, a deferred transaction that
+  reads and then writes fails with "database is locked" instead of waiting.
 
 ## Deployment invariants
 

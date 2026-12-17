@@ -4,6 +4,7 @@ use crate::models::{
 };
 use crate::utils::error::{AppError, Result};
 use crate::utils::R2Storage;
+use sqlx::AssertSqlSafe;
 use std::sync::Arc;
 
 const BOOK_COLUMNS: &str = "id, title, author, description, cover_url, reading_status, progress, rating, notes, started_at, finished_at, is_public, created_at, updated_at";
@@ -36,7 +37,7 @@ impl BookService {
         } else {
             format!("SELECT {BOOK_COLUMNS} FROM books ORDER BY updated_at DESC, id DESC")
         };
-        let records = sqlx::query_as::<_, BookRecord>(&sql)
+        let records = sqlx::query_as::<_, BookRecord>(AssertSqlSafe(sql))
             .fetch_all(self.database.pool())
             .await?;
         let mut books = Vec::with_capacity(records.len());
@@ -52,7 +53,7 @@ impl BookService {
         } else {
             format!("SELECT {BOOK_COLUMNS} FROM books WHERE id = ?")
         };
-        let record = sqlx::query_as::<_, BookRecord>(&sql)
+        let record = sqlx::query_as::<_, BookRecord>(AssertSqlSafe(sql))
             .bind(id)
             .fetch_optional(self.database.pool())
             .await?

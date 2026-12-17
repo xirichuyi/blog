@@ -1,3 +1,4 @@
+use crate::database::begin_write;
 use crate::database::DatabasePool;
 use crate::models::{
     AdjacentPost, AdjacentPosts, ArchiveEntry, CreatePostRequest, NullablePatch, Post,
@@ -27,7 +28,7 @@ impl PostRepository {
             r#"
             INSERT INTO posts (title, cover_url, content, category_id, status, post_images, password_hash)
             VALUES (?, ?, ?, ?, ?, ?, ?)
-            RETURNING id, title, cover_url, content, category_id, status, post_images, created_at, updated_at
+            RETURNING id, title, cover_url, content, category_id AS "category_id?", status, post_images, created_at, updated_at
             "#,
             request.title,
             request.cover_url,
@@ -213,7 +214,7 @@ impl PostRepository {
     }
 
     /// 列表和计数共用的筛选条件。
-    fn push_list_filters(builder: &mut QueryBuilder<'_, Sqlite>, query: &PostListQuery) {
+    fn push_list_filters(builder: &mut QueryBuilder<Sqlite>, query: &PostListQuery) {
         builder
             .push(" WHERE p.status != ")
             .push_bind(PostStatus::Deleted as i32);
@@ -451,7 +452,7 @@ impl PostRepository {
         request: UpdatePostRequest,
         password_hash: NullablePatch<String>,
     ) -> Result<Option<Post>> {
-        let mut tx = pool.begin().await?;
+        let mut tx = begin_write(pool).await?;
         let post = Self::update_in_tx(&mut tx, id, request, password_hash).await?;
         tx.commit().await?;
         Ok(post)
@@ -510,7 +511,7 @@ impl PostRepository {
                     password_hash = ?,
                     updated_at = CURRENT_TIMESTAMP
                 WHERE id = ?
-                RETURNING id, title, cover_url, content, category_id, status, post_images, created_at, updated_at
+                RETURNING id, title, cover_url, content, category_id AS "category_id?", status, post_images, created_at, updated_at
                 "#,
                 title,
                 cover_url,
@@ -525,7 +526,7 @@ impl PostRepository {
             .await?;
 
             Ok(Some(Post {
-                id: row.id.unwrap(),
+                id: row.id,
                 title: row.title,
                 cover_url: row.cover_url,
                 content: row.content,
