@@ -313,6 +313,29 @@ export interface Project {
 
 export type ProjectSection = 'project' | 'link'
 
+/** One line of the archive: what the list shows, without an excerpt or a body. */
+export interface ArchiveEntry {
+  id: number
+  title: string
+  cover_url: string | null
+  category_name: string | null
+  tags: string[]
+  status: number
+  locked: boolean
+  created_at: string
+}
+
+export type ArchivedArticle = Article & { status: number }
+
+export function toArchivedArticle(entry: ArchiveEntry): ArchivedArticle {
+  return { ...toArticle(entry), status: entry.status }
+}
+
+/** Every published post, newest first. */
+export async function getArchive(): Promise<ArchivedArticle[]> {
+  return (await apiRequest<ArchiveEntry[]>('/posts/archive')).map(toArchivedArticle)
+}
+
 /** One post as the site search indexes it; a locked post comes without its body. */
 export interface SearchDocument {
   id: number

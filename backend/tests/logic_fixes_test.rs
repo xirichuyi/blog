@@ -316,26 +316,14 @@ async fn locked_posts_hide_content_until_the_password_matches() {
     let json = serde_json::to_string(&detail).expect("serialize post");
     assert!(!json.contains("secret") && !json.contains("password_hash"));
 
-    // Public list and search never see the body; the admin list does.
-    let public = |search: Option<&str>| PostListQuery {
+    // The public list never sees the body; the admin list does.
+    let public = PostListQuery {
         status: Some(PostStatus::Published),
-        search: search.map(str::to_string),
         ..Default::default()
     };
-    let (listed, _) = service.list_posts(public(None)).await.expect("list");
+    let (listed, _) = service.list_posts(public).await.expect("list");
     assert!(listed[0].locked && listed[0].content.is_empty() && listed[0].post_images.is_none());
-    let (_, by_body) = service
-        .list_posts(public(Some("secret")))
-        .await
-        .expect("search");
-    assert_eq!(by_body, 0);
-    let (_, by_title) = service
-        .list_posts(public(Some("locked")))
-        .await
-        .expect("search");
-    assert_eq!(by_title, 1);
     let admin = PostListQuery {
-        search: Some("secret".to_string()),
         reveal_locked: true,
         ..Default::default()
     };
@@ -472,6 +460,20 @@ async fn search_documents_never_reveal_what_a_visitor_cannot_read() {
     assert_eq!(everything.len(), 3);
     let json = serde_json::to_string(&everything).expect("serialize admin index");
     assert!(json.contains("只有密码") && json.contains("还没写完"));
+
+    // The archive lists the same posts, one line each and never a body.
+    let archive = service.archive(false).await.expect("public archive");
+    assert_eq!(archive.len(), 2);
+    assert!(archive
+        .iter()
+        .any(|entry| entry.locked && entry.title == "加锁文章"));
+    let json = serde_json::to_string(&archive).expect("serialize archive");
+    assert!(!json.contains("content") && !json.contains("草稿文章"));
+    let all = service.archive(true).await.expect("admin archive");
+    assert_eq!(all.len(), 3);
+    assert!(all
+        .iter()
+        .any(|entry| entry.status == PostStatus::Draft as i32));
 }
 
 #[tokio::test]

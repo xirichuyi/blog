@@ -1,8 +1,8 @@
 use crate::database::repositories::TagRepository;
 use crate::database::{repositories::PostRepository, Database};
 use crate::models::{
-    AdjacentPosts, CreatePostRequest, NullablePatch, Post, PostListQuery, SearchDocument,
-    UpdatePostRequest,
+    AdjacentPosts, ArchiveEntry, CreatePostRequest, NullablePatch, Post, PostListQuery,
+    SearchDocument, UpdatePostRequest,
 };
 use crate::utils::error::{AppError, Result};
 use crate::utils::password::{hash_password, verify_password, MAX_PASSWORD_CHARS};
@@ -89,6 +89,10 @@ impl PostService {
 
     pub async fn search_documents(&self, include_unpublished: bool) -> Result<Vec<SearchDocument>> {
         PostRepository::search_documents(self.database.pool(), include_unpublished).await
+    }
+
+    pub async fn archive(&self, include_unpublished: bool) -> Result<Vec<ArchiveEntry>> {
+        PostRepository::archive(self.database.pool(), include_unpublished).await
     }
 
     pub async fn list_posts(&self, query: PostListQuery) -> Result<(Vec<Post>, i64)> {

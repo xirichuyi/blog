@@ -1,6 +1,6 @@
 use crate::models::{
-    ApiResponse, CreatePostRequest, Page, PostListQuery, PostStatus, UnlockPostRequest,
-    UpdatePostRequest, UpdatePostTagsRequest,
+    ApiResponse, ArchiveEntry, CreatePostRequest, Page, PostListQuery, PostStatus,
+    UnlockPostRequest, UpdatePostRequest, UpdatePostTagsRequest,
 };
 use crate::services::post_service::UnlockOutcome;
 use crate::services::Services;
@@ -130,6 +130,20 @@ pub async fn search_index(State(services): State<Services>) -> Result<impl IntoR
     ))
 }
 
+/// GET /api/posts/archive —— 归档页：全部已发布文章，每篇一行，不含正文。
+pub async fn archive(State(services): State<Services>) -> ApiResult<Vec<ArchiveEntry>> {
+    Ok(Json(ApiResponse::success(
+        services.post.archive(false).await?,
+    )))
+}
+
+/// GET /api/admin/posts/archive —— 后台的归档：另含草稿和私密文章。
+pub async fn admin_archive(State(services): State<Services>) -> ApiResult<Vec<ArchiveEntry>> {
+    Ok(Json(ApiResponse::success(
+        services.post.archive(true).await?,
+    )))
+}
+
 /// GET /api/admin/search —— 后台的搜索索引：另含草稿、私密文章和加密文章的正文。
 /// 从不缓存：草稿和加密正文不能留在任何缓存里。
 pub async fn admin_search_index(
@@ -175,10 +189,6 @@ async fn list_posts_inner(
 }
 
 fn normalize_query(query: &mut PostListQuery) {
-    query.search = query.search.take().and_then(|value| {
-        let trimmed = value.trim();
-        (!trimmed.is_empty()).then(|| trimmed.to_string())
-    });
     let (page, page_size) = pagination(query);
     query.page = Some(page);
     query.page_size = Some(page_size);
@@ -261,16 +271,13 @@ mod tests {
     }
 
     #[test]
-    fn query_normalization_is_lossless_and_bounded() {
+    fn query_normalization_bounds_the_page() {
         let mut query = PostListQuery {
             page: Some(0),
             page_size: Some(999),
-            search: Some("  100%_Rust  ".to_string()),
             ..Default::default()
         };
         normalize_query(&mut query);
-
-        assert_eq!(query.search.as_deref(), Some("100%_Rust"));
         assert_eq!(pagination(&query), (1, 500));
     }
 }

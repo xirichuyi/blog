@@ -117,6 +117,7 @@ pub async fn create_app(database: Database, config: &Config) -> Router {
         .route("/health/live", get(health_handler::liveness_check))
         // Public content resources
         .route("/posts", get(post_handler::list_posts))
+        .route("/posts/archive", get(post_handler::archive))
         .route("/posts/:id", get(post_handler::get_post))
         .route("/posts/:id/unlock", post(post_handler::unlock_post))
         .route("/posts/:id/adjacent", get(post_handler::get_adjacent_posts))
@@ -165,6 +166,7 @@ pub async fn create_app(database: Database, config: &Config) -> Router {
             "/admin/posts",
             get(post_handler::admin_list_posts).post(post_handler::create_post),
         )
+        .route("/admin/posts/archive", get(post_handler::admin_archive))
         .route(
             "/admin/posts/:id",
             get(post_handler::admin_get_post)

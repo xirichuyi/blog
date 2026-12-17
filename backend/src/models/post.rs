@@ -216,6 +216,19 @@ pub struct UpdatePostRequest {
     pub password: NullablePatch<String>,
 }
 
+/// 归档页的一行：标题、日期、分类和标签，没有正文摘要和图片列表。
+#[derive(Debug, Clone, Serialize)]
+pub struct ArchiveEntry {
+    pub id: i64,
+    pub title: String,
+    pub cover_url: Option<String>,
+    pub category_name: Option<String>,
+    pub tags: Vec<String>,
+    pub status: i32,
+    pub locked: bool,
+    pub created_at: DateTime<Utc>,
+}
+
 #[derive(Debug, Clone, Serialize, sqlx::FromRow)]
 pub struct AdjacentPost {
     pub id: i64,
@@ -234,9 +247,8 @@ pub struct PostListQuery {
     pub page_size: Option<u32>,
     pub category_id: Option<i64>,
     pub status: Option<PostStatus>,
-    pub search: Option<String>,
     pub tag_id: Option<i64>,
-    /// 仅后台置为 true：列表返回加密文章的摘要，搜索也匹配其正文。
+    /// 仅后台置为 true：列表返回加密文章的摘要。
     /// 不接受来自查询字符串的值。
     #[serde(skip)]
     pub reveal_locked: bool,
@@ -249,7 +261,6 @@ impl Default for PostListQuery {
             page_size: Some(10),
             category_id: None,
             status: None,
-            search: None,
             tag_id: None,
             reveal_locked: false,
         }
