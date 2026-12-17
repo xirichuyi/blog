@@ -1,4 +1,4 @@
-import { useState, type ElementType, type FormEvent, type MouseEvent, type ReactNode } from 'react'
+import { lazy, Suspense, useState, type ElementType, type FormEvent, type MouseEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Loader2, Lock } from 'lucide-react'
 import { hasRememberedPassword, unlockArticle, type Article } from '@/services/api'
@@ -6,24 +6,35 @@ import { ApiError } from '@/services/http'
 import { useAdminAuth } from '@/providers/admin-auth'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+
+// Lists show it only when a locked article is clicked: visitors who never do
+// are not sent the dialog's code.
+const LockedArticleDialog = lazy(() => import('./LockedArticleDialog'))
 
 interface UnlockFormProps {
   articleId: string
   title: string
   onUnlocked: (article: Article) => void
-  /** In the dialog: a cancel button, and the dialog's accessible title and description. */
+  /** In the dialog: a cancel button, and the dialog's own title and description elements. */
   onCancel?: () => void
   inDialog?: boolean
+  titleAs?: ElementType
+  descriptionAs?: ElementType
 }
 
 /** The password form of a locked article, in the dialog and on the page. */
-function UnlockForm({ articleId, title, onUnlocked, onCancel, inDialog = false }: UnlockFormProps) {
+export function UnlockForm({
+  articleId,
+  title,
+  onUnlocked,
+  onCancel,
+  inDialog = false,
+  titleAs: Title = 'h2',
+  descriptionAs: Description = 'p',
+}: UnlockFormProps) {
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const Title: ElementType = inDialog ? DialogTitle : 'h2'
-  const Description: ElementType = inDialog ? DialogDescription : 'p'
   const errorId = `article-unlock-error-${articleId}`
 
   async function submit(event: FormEvent) {
@@ -125,32 +136,28 @@ export function useLockedArticleGate(): {
   const { session } = useAdminAuth()
   const navigate = useNavigate()
   const [target, setTarget] = useState<{ id: string; title: string } | null>(null)
+  // Mounted from the first click on, so later ones open and close it with its animation.
+  const [needed, setNeeded] = useState(false)
 
   const gate = (article: Pick<Article, 'id' | 'title' | 'locked'>) => (event: MouseEvent<HTMLAnchorElement>) => {
     if (!article.locked || session || hasRememberedPassword(article.id)) return
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
+    setNeeded(true)
     setTarget({ id: article.id, title: article.title })
   }
 
-  const dialog = (
-    <Dialog open={target !== null} onOpenChange={(open) => { if (!open) setTarget(null) }}>
-      <DialogContent className="max-w-sm">
-        {target && (
-          <UnlockForm
-            key={target.id}
-            articleId={target.id}
-            title={target.title}
-            inDialog
-            onCancel={() => setTarget(null)}
-            onUnlocked={(article) => {
-              setTarget(null)
-              navigate(`/article/${article.id}`, { state: { unlockedArticle: article } })
-            }}
-          />
-        )}
-      </DialogContent>
-    </Dialog>
+  const dialog = needed && (
+    <Suspense fallback={null}>
+      <LockedArticleDialog
+        target={target}
+        onClose={() => setTarget(null)}
+        onUnlocked={(article) => {
+          setTarget(null)
+          navigate(`/article/${article.id}`, { state: { unlockedArticle: article } })
+        }}
+      />
+    </Suspense>
   )
 
   return { gate, dialog }

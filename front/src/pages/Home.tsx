@@ -25,7 +25,9 @@ const CONTACTS = [
 // The comment widget lives at the end of the page; load it only as the reader nears it.
 const GiscusComments = lazy(() => import('@/components/giscus/GiscusComments').then((module) => ({ default: module.GiscusComments })))
 
-function useNearViewport<T extends Element>(margin = '600px') {
+// Giscus brings an iframe of its own: load it as the guestbook is about to
+// scroll in, not with the first screen on a phone.
+function useNearViewport<T extends Element>(margin = '200px') {
   const ref = useRef<T>(null)
   const [near, setNear] = useState(() => window.location.hash === '#guestbook')
   useEffect(() => {
