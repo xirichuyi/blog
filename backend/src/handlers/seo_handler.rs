@@ -397,7 +397,6 @@ async fn sitemap(state: &AppState) -> Response {
         page_size: Some(2000),
         category_id: None,
         status: Some(PostStatus::Published),
-        search: None,
         tag_id: None,
         reveal_locked: false,
     };
@@ -448,7 +447,6 @@ async fn rss(state: &AppState) -> Response {
         page_size: Some(50),
         category_id: None,
         status: Some(PostStatus::Published),
-        search: None,
         tag_id: None,
         reveal_locked: false,
     };

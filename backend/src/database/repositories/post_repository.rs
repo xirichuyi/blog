@@ -1,10 +1,10 @@
 use crate::database::DatabasePool;
 use crate::models::{
-    AdjacentPost, AdjacentPosts, CreatePostRequest, NullablePatch, Post, PostListQuery, PostStatus,
-    SearchDocument, UpdatePostRequest,
+    AdjacentPost, AdjacentPosts, ArchiveEntry, CreatePostRequest, NullablePatch, Post,
+    PostListQuery, PostStatus, SearchDocument, UpdatePostRequest,
 };
 use crate::utils::{error::Result, text::truncate_safely};
-use sqlx::Row;
+use sqlx::{QueryBuilder, Row, Sqlite};
 use std::collections::HashMap;
 
 pub struct PostRepository;
@@ -212,6 +212,25 @@ impl PostRepository {
         Ok(Some(AdjacentPosts { newer, older }))
     }
 
+    /// 列表和计数共用的筛选条件。
+    fn push_list_filters(builder: &mut QueryBuilder<'_, Sqlite>, query: &PostListQuery) {
+        builder
+            .push(" WHERE p.status != ")
+            .push_bind(PostStatus::Deleted as i32);
+        if let Some(category_id) = query.category_id {
+            builder.push(" AND p.category_id = ").push_bind(category_id);
+        }
+        if let Some(status) = query.status {
+            builder.push(" AND p.status = ").push_bind(status as i32);
+        }
+        if let Some(tag_id) = query.tag_id {
+            builder
+                .push(" AND EXISTS (SELECT 1 FROM post_tags pt WHERE pt.post_id = p.id AND pt.tag_id = ")
+                .push_bind(tag_id)
+                .push(")");
+        }
+    }
+
     pub async fn list_with_complete_info(
         pool: &DatabasePool,
         query: PostListQuery,
@@ -220,105 +239,25 @@ impl PostRepository {
         let page_size = query.page_size.unwrap_or(10).clamp(1, 500);
         let offset = (page - 1) * page_size;
 
-        // Build WHERE conditions
-        let mut where_conditions = vec!["p.status != ?".to_string()];
+        let mut count = QueryBuilder::<Sqlite>::new("SELECT COUNT(*) FROM posts p");
+        Self::push_list_filters(&mut count, &query);
+        let total: i64 = count.build_query_scalar().fetch_one(pool).await?;
 
-        if query.category_id.is_some() {
-            where_conditions.push("p.category_id = ?".to_string());
-        }
-
-        if query.status.is_some() {
-            where_conditions.push("p.status = ?".to_string());
-        }
-
-        if query.search.is_some() {
-            // 公开搜索不匹配加密文章的正文，否则可以靠搜索结果逐词试出内容。
-            where_conditions.push(if query.reveal_locked {
-                "(p.title LIKE ? OR p.content LIKE ?)".to_string()
-            } else {
-                "(p.title LIKE ? OR (p.password_hash IS NULL AND p.content LIKE ?))".to_string()
-            });
-        }
-
-        if query.tag_id.is_some() {
-            where_conditions.push(
-                "EXISTS (SELECT 1 FROM post_tags pt WHERE pt.post_id = p.id AND pt.tag_id = ?)"
-                    .to_string(),
-            );
-        }
-
-        let where_clause = where_conditions.join(" AND ");
-
-        // Get total count
-        let count_query = format!(
-            "SELECT COUNT(*) as count FROM posts p WHERE {}",
-            where_clause
-        );
-        let mut count_query_builder = sqlx::query(&count_query);
-
-        // Bind parameters for count query
-        count_query_builder = count_query_builder.bind(PostStatus::Deleted as i32);
-
-        if let Some(category_id) = query.category_id {
-            count_query_builder = count_query_builder.bind(category_id as i32);
-        }
-
-        if let Some(status) = query.status {
-            count_query_builder = count_query_builder.bind(status as i32);
-        }
-
-        if let Some(search) = &query.search {
-            let search_pattern = format!("%{}%", search);
-            count_query_builder = count_query_builder.bind(search_pattern.clone());
-            count_query_builder = count_query_builder.bind(search_pattern);
-        }
-
-        if let Some(tag_id) = query.tag_id {
-            count_query_builder = count_query_builder.bind(tag_id as i32);
-        }
-
-        let total: i64 = count_query_builder.fetch_one(pool).await?.get("count");
-
-        // Get posts with category names
-        let posts_query = format!(
+        // 列表接口只返回摘要：正文在数据库里先截到 400 字节以内。
+        let mut list = QueryBuilder::<Sqlite>::new(
             "SELECT p.id, p.title, p.cover_url, substr(p.content, 1, 400) AS content,
                     p.category_id, p.status, p.post_images,
                     p.created_at, p.updated_at, c.name as category_name,
                     p.password_hash IS NOT NULL AS locked
              FROM posts p
-             LEFT JOIN categories c ON p.category_id = c.id
-             WHERE {} ORDER BY p.created_at DESC LIMIT ? OFFSET ?",
-            where_clause
+             LEFT JOIN categories c ON p.category_id = c.id",
         );
-
-        let mut posts_query_builder = sqlx::query(&posts_query);
-
-        // Bind parameters for posts query (same as count query)
-        posts_query_builder = posts_query_builder.bind(PostStatus::Deleted as i32);
-
-        if let Some(category_id) = query.category_id {
-            posts_query_builder = posts_query_builder.bind(category_id as i32);
-        }
-
-        if let Some(status) = query.status {
-            posts_query_builder = posts_query_builder.bind(status as i32);
-        }
-
-        if let Some(search) = &query.search {
-            let search_pattern = format!("%{}%", search);
-            posts_query_builder = posts_query_builder.bind(search_pattern.clone());
-            posts_query_builder = posts_query_builder.bind(search_pattern);
-        }
-
-        if let Some(tag_id) = query.tag_id {
-            posts_query_builder = posts_query_builder.bind(tag_id as i32);
-        }
-
-        let rows = posts_query_builder
-            .bind(page_size as i64)
-            .bind(offset as i64)
-            .fetch_all(pool)
-            .await?;
+        Self::push_list_filters(&mut list, &query);
+        list.push(" ORDER BY p.created_at DESC, p.id DESC LIMIT ")
+            .push_bind(i64::from(page_size))
+            .push(" OFFSET ")
+            .push_bind(i64::from(offset));
+        let rows = list.build().fetch_all(pool).await?;
 
         let post_ids = rows.iter().map(|row| row.get("id")).collect::<Vec<i64>>();
         let mut tags_by_post = Self::load_tags_for_posts(pool, &post_ids).await?;
@@ -327,22 +266,18 @@ impl PostRepository {
         for row in rows {
             let post_id: i64 = row.get("id");
             let tags = tags_by_post.remove(&post_id).unwrap_or_default();
-
-            // 获取完整内容并生成摘要（列表接口只返回摘要）
-            let full_content: String = row.get("content");
-            let content_summary = truncate_safely(&full_content, 200);
-
+            let content: String = row.get("content");
             let locked: bool = row.get("locked");
             let post = Post {
                 id: post_id,
                 title: row.get("title"),
                 cover_url: row.get("cover_url"),
-                content: content_summary,                // 列表接口返回摘要
-                category_name: row.get("category_name"), // 从JOIN查询中获取分类名
+                content: truncate_safely(&content, 200),
+                category_name: row.get("category_name"),
                 category_id: row.get("category_id"),
                 status: row.get::<i32, _>("status"),
                 post_images: row.get("post_images"),
-                tags, // 使用上面查询的标签列表
+                tags,
                 locked,
                 created_at: row
                     .get::<Option<chrono::NaiveDateTime>, _>("created_at")
@@ -362,6 +297,55 @@ impl PostRepository {
         }
 
         Ok((posts_with_complete_info, total))
+    }
+
+    /// 归档页的全部文章，每篇只有一行要显示的字段。`include_unpublished` 仅供
+    /// 后台：另含草稿和私密文章。
+    pub async fn archive(
+        pool: &DatabasePool,
+        include_unpublished: bool,
+    ) -> Result<Vec<ArchiveEntry>> {
+        let rows = sqlx::query(
+            "SELECT p.id, p.title, p.cover_url, p.status, p.created_at, c.name AS category_name,
+                    p.password_hash IS NOT NULL AS locked
+             FROM posts p
+             LEFT JOIN categories c ON p.category_id = c.id
+             WHERE p.status != ? AND (? OR p.status = ?)
+             ORDER BY p.created_at DESC, p.id DESC",
+        )
+        .bind(PostStatus::Deleted as i32)
+        .bind(include_unpublished)
+        .bind(PostStatus::Published as i32)
+        .fetch_all(pool)
+        .await?;
+
+        let post_ids = rows.iter().map(|row| row.get("id")).collect::<Vec<i64>>();
+        let mut tags_by_post = Self::load_tags_for_posts(pool, &post_ids).await?;
+
+        Ok(rows
+            .into_iter()
+            .map(|row| {
+                let id: i64 = row.get("id");
+                ArchiveEntry {
+                    id,
+                    title: row.get("title"),
+                    cover_url: row.get("cover_url"),
+                    category_name: row.get("category_name"),
+                    tags: tags_by_post
+                        .remove(&id)
+                        .unwrap_or_default()
+                        .into_iter()
+                        .map(|tag| tag.name)
+                        .collect(),
+                    status: row.get("status"),
+                    locked: row.get("locked"),
+                    created_at: row
+                        .get::<Option<chrono::NaiveDateTime>, _>("created_at")
+                        .unwrap_or_default()
+                        .and_utc(),
+                }
+            })
+            .collect())
     }
 
     /// 站内搜索的全部文档。`include_unpublished` 仅供后台：包含草稿和私密文章，

@@ -18,7 +18,8 @@ async function routeSite(page: Page, { failProjects = false } = {}) {
         { id: 3, name: 'iLoveIMG', description: '压缩、调整大小、裁剪和转换图片。', url: 'https://www.iloveimg.com/', tags: ['工作台'], section: 'link', sort_order: 20 },
       ]
         : path === '/api/posts' ? { items: posts, total: posts.length, page: 1, page_size: 100 }
-          : path === '/api/posts/61' ? posts[0]
+          : path === '/api/posts/archive' ? index.map(({ content: _content, ...entry }) => ({ ...entry, cover_url: null }))
+            : path === '/api/posts/61' ? posts[0]
             : path === '/api/categories' ? [{ id: 1, name: '技术' }, { id: 2, name: '生活' }]
               : path === '/api/about' ? { title: 'Owner', subtitle: '', content: '周末常去**登山**。' }
                 : path.endsWith('/adjacent') ? {} : []

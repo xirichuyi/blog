@@ -49,7 +49,8 @@ test('a locked article in the list asks for its password in a dialog, then opens
     }
     if (path === '/api/posts/42') detailRequests++
     const data = path === '/api/posts' ? { items: [post], total: 1, page: 1, page_size: 100 }
-      : path === '/api/posts/42' ? post : path.endsWith('/adjacent') ? {} : []
+      : path === '/api/posts/archive' ? [{ ...post, tags: [] }]
+        : path === '/api/posts/42' ? post : path.endsWith('/adjacent') ? {} : []
     return route.fulfill({ json: { code: 200, message: 'ok', data } })
   })
   await page.goto('/articles')
