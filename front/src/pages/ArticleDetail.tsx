@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeft,
   Check,
@@ -15,13 +15,6 @@ import {
   Pencil,
   Share2,
 } from 'lucide-react'
-import {
-  getAdjacentArticles,
-  getArticle,
-  toArticle,
-  type AdjacentArticles,
-  type Article,
-} from '@/services/api'
 import { stripMarkdown } from '@/lib/markdown-text'
 import { Markdown } from '@/components/Markdown'
 import { SEO } from '@/components/SEO'
@@ -33,6 +26,7 @@ import { MagneticBackButton } from '@/components/article/MagneticBackButton'
 import { GiscusComments } from '@/components/giscus/GiscusComments'
 import { ArticleLock } from '@/components/article/ArticleLock'
 import { ArticleToc, type ArticleHeading } from '@/components/article/ArticleToc'
+import { useArticleData } from '@/components/article/useArticleData'
 import { ACTIVE_HEADING_OFFSET, useArticleScroll } from '@/components/article/useArticleScroll'
 import {
   useAdjacentArticleKeys,
@@ -43,7 +37,6 @@ import {
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { useSiteUI } from '@/providers/site-ui'
 import { useAdminAuth } from '@/providers/admin-auth'
-import { adminGetPost } from '@/services/admin'
 import type { EditingInitialData } from '@/components/owner/ArticleEditing'
 import { cn } from '@/lib/utils'
 
@@ -58,32 +51,19 @@ const loadEditingModule = () => import('@/components/owner/ArticleEditing').then
 })
 const LazyArticleEditing = lazy(loadEditingModule)
 
-function formatDay(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
-}
-
-function isAbort(error: unknown) {
-  return error instanceof DOMException && error.name === 'AbortError'
-}
-
 export default function ArticleDetail() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
-  const location = useLocation()
   const { zen, toggleZen, exitZen } = useSiteUI()
   const { loading: authLoading, session } = useAdminAuth()
   const [searchParams, setSearchParams] = useSearchParams()
   // /article/new is the same page, starting empty and already in editing.
   const isNew = id === 'new'
   const editing = Boolean(session) && (isNew || searchParams.has('edit'))
-  const [reloadKey, setReloadKey] = useState(0)
   // Fetched before switching, so the page changes into editing in one step.
   const [editInitial, setEditInitial] = useState<EditingInitialData | undefined>()
   const [opening, setOpening] = useState(false)
-  const loadedIdRef = useRef<string | undefined>()
-  const [article, setArticle] = useState<Article | null>(null)
-  const [adjacent, setAdjacent] = useState<AdjacentArticles>({})
-  const [error, setError] = useState<string | null>(null)
+  const { article, setArticle, adjacent, error, ownerMayOpen, reload, showOwnerPost } = useArticleData(id, Boolean(session))
   const [headings, setHeadings] = useState<ArticleHeading[]>([])
   const [shared, setShared] = useState(false)
   const [tocSheetOpen, setTocSheetOpen] = useState(false)
@@ -108,80 +88,12 @@ export default function ArticleDetail() {
   )
   const showToc = !zen && (editing ? sourceHasHeadings : headings.length > 0)
 
+  // A new article starts clean; a reload of the same one keeps what is on screen.
   useEffect(() => {
-    if (!id) return
-    if (id === 'new') {
-      const now = new Date().toISOString()
-      setArticle({ id: 'new', title: '', excerpt: '', content: '', date: formatDay(now), rawDate: now, category: '', tags: [], locked: false })
-      setAdjacent({})
-      setHeadings([])
-      setError(null)
-      return
-    }
-    const controller = new AbortController()
-    // A reload of the same article refreshes quietly; a new article starts clean.
-    const sameArticle = loadedIdRef.current === id
-    loadedIdRef.current = id
-    if (!sameArticle) {
-      setArticle(null)
-      setAdjacent({})
-      setHeadings([])
-      setError(null)
-      setCoverFailed(false)
-      setCoverSize({ width: 0, height: 0 })
-    }
-    // Unlocked from a list's dialog: the post is already here, no second request.
-    const handed = (location.state as { unlockedArticle?: Article } | null)?.unlockedArticle
-    Promise.all([
-      handed?.id === id ? handed : getArticle(id, controller.signal),
-      getAdjacentArticles(id, controller.signal).catch((error: unknown) => {
-        if (isAbort(error)) throw error
-        return {}
-      }),
-    ])
-      .then(([nextArticle, nextAdjacent]) => {
-        setArticle(nextArticle)
-        setAdjacent(nextAdjacent)
-      })
-      .catch((error: unknown) => {
-        if (isAbort(error)) return
-        setError(error instanceof Error ? error.message : String(error))
-      })
-
-    return () => controller.abort()
-  }, [id, reloadKey])
-
-  // Drafts and private posts are not public; the signed-in owner still opens them.
-  useEffect(() => {
-    if (!error || !session || !id) return
-    const controller = new AbortController()
-    adminGetPost(id)
-      .then((post) => {
-        if (controller.signal.aborted) return
-        setArticle({ ...toArticle(post), unlocked: post.locked ? true : undefined })
-        setError(null)
-      })
-      .catch(() => { /* Keep the original error. */ })
-    return () => controller.abort()
-  }, [error, id, session])
-
-  // The signed-in owner reads a password-protected article without its password.
-  // Until that answer comes, the body stays empty rather than flashing the lock.
-  const [ownerOpenFailed, setOwnerOpenFailed] = useState<string | null>(null)
-  const ownerMayOpen = Boolean(article?.locked && !article.unlocked && session && ownerOpenFailed !== article.id)
-  useEffect(() => {
-    if (!ownerMayOpen || !article) return
-    let cancelled = false
-    const articleId = article.id
-    adminGetPost(articleId)
-      .then((post) => {
-        if (!cancelled) setArticle({ ...toArticle(post), unlocked: true })
-      })
-      .catch(() => {
-        if (!cancelled) setOwnerOpenFailed(articleId)
-      })
-    return () => { cancelled = true }
-  }, [ownerMayOpen, article?.id]) // The id is enough: the article object changes when it opens.
+    setHeadings([])
+    setCoverFailed(false)
+    setCoverSize({ width: 0, height: 0 })
+  }, [id])
 
   useEffect(
     () => () => {
@@ -373,10 +285,10 @@ export default function ArticleDetail() {
                 onClose={closeEditor}
                 onSaved={(post) => {
                   if (post) {
-                    setArticle({ ...toArticle(post), unlocked: post.locked ? true : undefined })
+                    showOwnerPost(post)
                     setCoverFailed(false)
                   } else {
-                    setReloadKey((key) => key + 1)
+                    reload()
                   }
                   closeEditor()
                 }}
