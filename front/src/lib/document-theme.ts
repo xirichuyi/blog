@@ -1,5 +1,5 @@
 // Explicit colors avoid WebKit's transient empty computed styles on route load.
-// Blog colors match --background in index.css; reader colors match BookReader.css.
+// Blog colors match --background in styles/theme.css; reader colors match BookReader.css.
 // iOS 26+ installed web apps (and Safari's bars) take their colour from an
 // opaque fixed element at that edge of the page, and only sample it again when
 // such an element is added or removed: changing colours or theme-color is not

@@ -87,7 +87,7 @@ export function useArticleScroll(
     const render = () => {
       frame = 0
       const scrollY = window.scrollY
-      // Browsers with scroll-driven animations move the bar themselves (index.css).
+      // Browsers with scroll-driven animations move the bar themselves (styles/article.css).
       if (progressRef.current && !PROGRESS_IS_CSS_DRIVEN) {
         const ratio = Math.min(1, Math.max(0, (scrollY - contentStart) / contentDistance))
         progressRef.current.style.transform = `scaleX(${ratio})`

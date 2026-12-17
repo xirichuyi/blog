@@ -1,0 +1,54 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --font-display: 'Bricolage Grotesque Variable', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Source Han Sans SC', ui-sans-serif, system-ui, sans-serif;
+    --font-body: 'Bricolage Grotesque Variable', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Source Han Sans SC', ui-sans-serif, system-ui, sans-serif;
+    --font-literary: 'Noto Serif SC Variable', ui-serif, 'Songti SC', SimSun, serif;
+    --font-code: 'Fira Code Variable', 'SFMono-Regular', Menlo, Consolas, monospace;
+    --background: 42 30% 97%;
+    --foreground: 150 9% 16%;
+    --card: 42 35% 99%;
+    --card-foreground: 150 9% 16%;
+    --popover: 42 35% 99%;
+    --popover-foreground: 150 9% 16%;
+    --primary: 151 18% 31%;
+    --primary-foreground: 0 0% 98%;
+    --secondary: 43 18% 92%;
+    --secondary-foreground: 150 9% 22%;
+    --muted: 43 18% 93%;
+    --muted-foreground: 145 6% 44%;
+    --accent: 143 15% 91%;
+    --accent-foreground: 151 20% 27%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 140 9% 86%;
+    --input: 140 9% 84%;
+    --ring: 151 18% 31%;
+    --radius: 0.625rem;
+  }
+
+  [data-theme='dark'] {
+    --background: 150 10% 7%;
+    --foreground: 42 18% 91%;
+    --card: 150 9% 10%;
+    --card-foreground: 42 18% 91%;
+    --popover: 150 9% 10%;
+    --popover-foreground: 42 18% 91%;
+    --primary: 139 17% 70%;
+    --primary-foreground: 150 12% 10%;
+    --secondary: 150 8% 14%;
+    --secondary-foreground: 42 18% 91%;
+    --muted: 150 8% 14%;
+    --muted-foreground: 140 7% 61%;
+    --accent: 148 10% 17%;
+    --accent-foreground: 139 17% 78%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 148 8% 18%;
+    --input: 148 8% 20%;
+    --ring: 139 17% 70%;
+  }
+}

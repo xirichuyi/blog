@@ -49,7 +49,7 @@ export function useCoverLightbox(coverRef: RefObject<HTMLElement>, src: string |
 /**
  * On small screens the floating back button and the dock sit on top of the
  * text. Flag scrolling down so they can step aside, and clear the flag on the
- * first scroll up (styles in index.css apply below the lg breakpoint).
+ * first scroll up (styles in styles/site.css apply below the lg breakpoint).
  */
 export function useReadingScrollDirection(resetKey: unknown) {
   useEffect(() => {
