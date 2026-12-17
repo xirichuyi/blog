@@ -1,7 +1,7 @@
 // Owner API client: editing happens in place on the public pages once the
 // owner signs in with Google. Authentication is a same-origin HttpOnly cookie.
 import type { Category, Tag, About, Book, ChangelogEntry, Project, ProjectSection, ReadingStatus, SearchDocument } from './api'
-import { ApiError, apiRequest, type ApiPage } from './http'
+import { ApiError, apiRequest, forgetSharedRequests, type ApiPage } from './http'
 
 export const ADMIN_AUTH_EXPIRED_EVENT = 'blog-admin-auth-expired'
 
@@ -21,6 +21,9 @@ export async function adminRequest<T>(path: string, init?: RequestInit): Promise
       authExpired('未授权，请重新登录')
     }
     throw error
+  } finally {
+    // What the owner changed must not be answered from before the change.
+    if (init?.method && init.method !== 'GET') forgetSharedRequests()
   }
 }
 
