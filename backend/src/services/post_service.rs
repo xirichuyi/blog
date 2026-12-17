@@ -1,3 +1,4 @@
+use crate::database::begin_write;
 use crate::database::repositories::TagRepository;
 use crate::database::{repositories::PostRepository, Database};
 use crate::models::{
@@ -45,7 +46,7 @@ impl PostService {
             Some(password) => Some(hash_post_password(password).await?),
             None => None,
         };
-        let mut tx = self.database.pool().begin().await?;
+        let mut tx = begin_write(self.database.pool()).await?;
         let post = PostRepository::create_in_tx(&mut tx, request, password_hash).await?;
         if let Some(tag_ids) = tag_ids {
             TagRepository::update_post_tags_in_tx(&mut tx, post.id, &tag_ids).await?;
@@ -118,7 +119,7 @@ impl PostService {
 
         let tag_ids = request.tag_ids.clone();
         let updated_post = if let Some(tag_ids) = tag_ids {
-            let mut tx = self.database.pool().begin().await?;
+            let mut tx = begin_write(self.database.pool()).await?;
             let Some(post) =
                 PostRepository::update_in_tx(&mut tx, id, request, password_hash).await?
             else {

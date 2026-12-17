@@ -1,3 +1,4 @@
+use crate::database::begin_write;
 use crate::database::DatabasePool;
 use crate::models::{CreateTagRequest, Tag, UpdateTagRequest};
 use crate::utils::error::{AppError, Result};
@@ -59,7 +60,7 @@ impl TagRepository {
         let tags = rows
             .into_iter()
             .map(|row| Tag {
-                id: row.id.unwrap(),
+                id: row.id,
                 name: row.name,
                 created_at: row.created_at.unwrap_or_default().and_utc(),
                 updated_at: row.updated_at.unwrap_or_default().and_utc(),
@@ -94,7 +95,7 @@ impl TagRepository {
         .await?;
 
         Ok(Some(Tag {
-            id: row.id.unwrap(),
+            id: row.id,
             name: row.name,
             created_at: row.created_at.unwrap_or_default().and_utc(),
             updated_at: row.updated_at.unwrap_or_default().and_utc(),
@@ -102,7 +103,7 @@ impl TagRepository {
     }
 
     pub async fn delete(pool: &DatabasePool, id: i64) -> Result<bool> {
-        let mut tx = pool.begin().await?;
+        let mut tx = begin_write(pool).await?;
 
         let result = async {
             // Lock the tag record to prevent concurrent modifications
@@ -173,7 +174,7 @@ impl TagRepository {
         post_id: i64,
         tag_ids: Vec<i64>,
     ) -> Result<()> {
-        let mut tx = pool.begin().await?;
+        let mut tx = begin_write(pool).await?;
         Self::update_post_tags_in_tx(&mut tx, post_id, &tag_ids).await?;
         tx.commit().await?;
         Ok(())
@@ -206,7 +207,7 @@ impl TagRepository {
             .fetch_one(&mut **tx)
             .await?;
 
-            if existing_tags.count.unwrap_or(0) as usize != unique_tag_ids.len() {
+            if existing_tags.count as usize != unique_tag_ids.len() {
                 return Err(AppError::BadRequest(
                     "One or more tags do not exist".to_string(),
                 ));

@@ -1,3 +1,4 @@
+use crate::database::begin_write;
 use crate::database::DatabasePool;
 use crate::models::{Category, CreateCategoryRequest, UpdateCategoryRequest};
 use crate::utils::error::{AppError, Result};
@@ -62,7 +63,7 @@ impl CategoryRepository {
         let categories = rows
             .into_iter()
             .map(|row| Category {
-                id: row.id.unwrap(),
+                id: row.id,
                 name: row.name,
                 created_at: row.created_at.unwrap_or_default().and_utc(),
                 updated_at: row.updated_at.unwrap_or_default().and_utc(),
@@ -112,7 +113,7 @@ impl CategoryRepository {
         .await?;
 
         Ok(Some(Category {
-            id: row.id.unwrap(),
+            id: row.id,
             name: row.name,
             created_at: row.created_at.unwrap_or_default().and_utc(),
             updated_at: row.updated_at.unwrap_or_default().and_utc(),
@@ -120,7 +121,7 @@ impl CategoryRepository {
     }
 
     pub async fn delete(pool: &DatabasePool, id: i64) -> Result<bool> {
-        let mut tx = pool.begin().await?;
+        let mut tx = begin_write(pool).await?;
 
         let result = async {
             // Lock the category record to prevent concurrent modifications

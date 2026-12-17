@@ -1,6 +1,7 @@
 use crate::database::Database;
 use crate::models::{CreateProjectRequest, Project, ProjectRow, UpdateProjectRequest};
 use crate::utils::error::{AppError, Result};
+use sqlx::AssertSqlSafe;
 
 const PROJECT_COLUMNS: &str =
     "id, name, description, url, tags, section, sort_order, created_at, updated_at";
@@ -18,18 +19,18 @@ impl ProjectService {
     }
 
     pub async fn list(&self) -> Result<Vec<Project>> {
-        let rows = sqlx::query_as::<_, ProjectRow>(&format!(
+        let rows = sqlx::query_as::<_, ProjectRow>(AssertSqlSafe(format!(
             "SELECT {PROJECT_COLUMNS} FROM projects ORDER BY section DESC, sort_order, id"
-        ))
+        )))
         .fetch_all(self.database.pool())
         .await?;
         Ok(rows.into_iter().map(Into::into).collect())
     }
 
     pub async fn get(&self, id: i64) -> Result<Project> {
-        sqlx::query_as::<_, ProjectRow>(&format!(
+        sqlx::query_as::<_, ProjectRow>(AssertSqlSafe(format!(
             "SELECT {PROJECT_COLUMNS} FROM projects WHERE id = ?"
-        ))
+        )))
         .bind(id)
         .fetch_optional(self.database.pool())
         .await?

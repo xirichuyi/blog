@@ -2,6 +2,7 @@ use crate::database::Database;
 use crate::models::{ChangelogEntry, CreateChangelogRequest, UpdateChangelogRequest};
 use crate::utils::error::{AppError, Result};
 use chrono::Utc;
+use sqlx::AssertSqlSafe;
 
 const CHANGELOG_COLUMNS: &str =
     "id, version, title, content, published_at, status, created_at, updated_at";
@@ -21,16 +22,16 @@ impl ChangelogService {
         } else {
             format!("SELECT {CHANGELOG_COLUMNS} FROM changelog_entries ORDER BY published_at DESC, id DESC")
         };
-        sqlx::query_as::<_, ChangelogEntry>(&sql)
+        sqlx::query_as::<_, ChangelogEntry>(AssertSqlSafe(sql))
             .fetch_all(self.database.pool())
             .await
             .map_err(Into::into)
     }
 
     pub async fn get(&self, id: i64) -> Result<ChangelogEntry> {
-        sqlx::query_as::<_, ChangelogEntry>(&format!(
+        sqlx::query_as::<_, ChangelogEntry>(AssertSqlSafe(format!(
             "SELECT {CHANGELOG_COLUMNS} FROM changelog_entries WHERE id = ?"
-        ))
+        )))
         .bind(id)
         .fetch_optional(self.database.pool())
         .await?
