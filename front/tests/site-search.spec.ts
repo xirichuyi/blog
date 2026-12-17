@@ -12,11 +12,15 @@ async function routeSite(page: Page, { failProjects = false } = {}) {
     if (path === '/api/auth/session') return route.fulfill({ status: 401, json: { code: 401, message: 'unauthorized', data: null } })
     if (path === '/api/projects' && failProjects) return route.fulfill({ status: 500, json: { code: 500, message: 'boom', data: null } })
     const data = path === '/api/search' ? index
-      : path === '/api/projects' ? [{ id: 1, name: '2FA 密钥与验证码', description: '在浏览器里生成一次性验证码', url: '/tools/2fa', tags: ['工具'], sort_order: 1 }]
+      : path === '/api/projects' ? [
+        { id: 1, name: '2FA 密钥与验证码', description: '在浏览器里生成一次性验证码', url: '/tools/2fa', tags: ['工具'], section: 'project', sort_order: 1 },
+        { id: 2, name: 'Cloudflare', description: '域名、DNS、Workers 与 R2 管理控制台。', url: 'https://dash.cloudflare.com/', tags: ['服务'], section: 'link', sort_order: 10 },
+        { id: 3, name: 'iLoveIMG', description: '压缩、调整大小、裁剪和转换图片。', url: 'https://www.iloveimg.com/', tags: ['工作台'], section: 'link', sort_order: 20 },
+      ]
         : path === '/api/posts' ? { items: posts, total: posts.length, page: 1, page_size: 100 }
           : path === '/api/posts/61' ? posts[0]
             : path === '/api/categories' ? [{ id: 1, name: '技术' }, { id: 2, name: '生活' }]
-              : path === '/api/about' ? { title: 'Owner', content: '' }
+              : path === '/api/about' ? { title: 'Owner', subtitle: '', content: '周末常去**登山**。' }
                 : path.endsWith('/adjacent') ? {} : []
     return route.fulfill({ json: { code: 200, message: 'ok', data } })
   })
@@ -86,4 +90,20 @@ test('on a phone the Dock opens the search', async ({ page }) => {
   await page.getByRole('button', { name: '搜索' }).click()
   await palette(page).fill('2fa')
   await expect(page.getByRole('option', { name: /2FA 密钥与验证码/ })).toBeVisible()
+})
+
+test('the bookmarked sites under the projects and the about page are found too', async ({ page }) => {
+  await routeSite(page)
+  await open(page, '/')
+  await page.keyboard.press('Control+k')
+  // By name, and by what its description says.
+  await palette(page).fill('cloudflare')
+  await expect(page.getByRole('option', { name: /^Cloudflare/ })).toBeVisible()
+  await palette(page).fill('压缩图片')
+  const site = page.getByRole('option', { name: /iLoveIMG/ })
+  await expect(site).toBeVisible()
+  // Matched in its description: that line shows, with the words marked.
+  await expect(site.locator('mark').first()).toHaveText('压缩')
+  await palette(page).fill('登山')
+  await expect(page.getByRole('option', { name: /^关于/ })).toBeVisible()
 })

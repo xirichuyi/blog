@@ -1,6 +1,6 @@
 // Owner API client: editing happens in place on the public pages once the
 // owner signs in with Google. Authentication is a same-origin HttpOnly cookie.
-import type { Category, Tag, About, Book, ChangelogEntry, Project, ReadingStatus, SearchDocument } from './api'
+import type { Category, Tag, About, Book, ChangelogEntry, Project, ProjectSection, ReadingStatus, SearchDocument } from './api'
 import { ApiError, apiRequest, type ApiPage } from './http'
 
 export const ADMIN_AUTH_EXPIRED_EVENT = 'blog-admin-auth-expired'
@@ -216,6 +216,8 @@ export interface ProjectPayload {
   /** A site path such as /tools/2fa, an http(s) URL, or empty. */
   url: string
   tags: string[]
+  /** Only on create: the section it is added to; a project by default. */
+  section?: ProjectSection
   sort_order?: number
 }
 

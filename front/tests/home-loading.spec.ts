@@ -17,15 +17,21 @@ async function routeHome(page: Page, signedIn: boolean) {
   })
 }
 
-test('a visitor\'s home page does not load the owner menu, the lock dialog or the search', async ({ page }) => {
+test('a visitor\'s home page loads neither the owner menu nor the lock dialog, and the search only once idle', async ({ page }) => {
   await routeHome(page, false)
   const modules: string[] = []
   page.on('request', request => modules.push(new URL(request.url()).pathname))
+  // goto() returns at the load event: nothing of the search is part of the page's own load.
   await page.goto('/')
+  expect(modules.filter(path => /SearchPalette|minisearch|\/api\/search/.test(path))).toEqual([])
   await expect(page.getByRole('button', { name: '登录以编辑' })).toBeVisible({ timeout: 15000 })
   await expect(page.getByText('加锁文章')).toBeVisible()
+
+  // Then, idle, the search's code and index are fetched ahead of a first ⌘K.
+  await expect.poll(() => modules.some(path => path === '/api/search'), { timeout: 15000 }).toBe(true)
+  expect(modules.some(path => /SearchPalette/.test(path))).toBe(true)
   await page.waitForLoadState('networkidle')
-  expect(modules.filter(path => /OwnerMenu|LockedArticleDialog|SearchPalette|minisearch|dropdown-menu|ui\/dialog/.test(path))).toEqual([])
+  expect(modules.filter(path => /OwnerMenu|LockedArticleDialog|dropdown-menu|ui\/dialog/.test(path))).toEqual([])
 
   // Clicking a locked article fetches the dialog then.
   await page.getByText('加锁文章').click()

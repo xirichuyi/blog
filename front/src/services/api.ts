@@ -328,8 +328,12 @@ export interface Project {
   /** A site path such as /tools/2fa, an http(s) URL, or empty. */
   url: string
   tags: string[]
+  /** project: 自建项目; link: 常用网址. */
+  section: ProjectSection
   sort_order: number
 }
+
+export type ProjectSection = 'project' | 'link'
 
 /** One post as the site search indexes it; a locked post comes without its body. */
 export interface SearchDocument {

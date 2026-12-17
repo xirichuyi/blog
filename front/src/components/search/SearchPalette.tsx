@@ -5,6 +5,7 @@ import {
   ArrowUpRight,
   BookOpen,
   FileText,
+  Globe,
   Folder,
   Hash,
   LayoutGrid,
@@ -27,6 +28,7 @@ const ICON: Record<SearchKind, LucideIcon> = {
   page: LayoutGrid,
   post: FileText,
   project: Wrench,
+  link: Globe,
   book: BookOpen,
   category: Folder,
   tag: Hash,
@@ -84,8 +86,8 @@ function Highlighted({ text, words }: { text: string; words: string[] }) {
 
 /**
  * The site search: a floating panel in the manner of Spotlight and Raycast,
- * finding posts (with their full text), pages, projects and tools, books,
- * categories, tags and a few actions. The index is built in
+ * finding posts (with their full text), pages, projects and tools, the
+ * bookmarked sites, books, categories, tags and a few actions. The index is built in
  * the browser on first use, so every keystroke answers at once.
  */
 export default function SearchPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {

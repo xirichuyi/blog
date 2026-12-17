@@ -3,7 +3,10 @@ use crate::models::{CreateProjectRequest, Project, ProjectRow, UpdateProjectRequ
 use crate::utils::error::{AppError, Result};
 
 const PROJECT_COLUMNS: &str =
-    "id, name, description, url, tags, sort_order, created_at, updated_at";
+    "id, name, description, url, tags, section, sort_order, created_at, updated_at";
+
+/// The sections of the projects page: 自建项目 and 常用网址.
+const SECTIONS: [&str; 2] = ["project", "link"];
 
 pub struct ProjectService {
     database: Database,
@@ -16,7 +19,7 @@ impl ProjectService {
 
     pub async fn list(&self) -> Result<Vec<Project>> {
         let rows = sqlx::query_as::<_, ProjectRow>(&format!(
-            "SELECT {PROJECT_COLUMNS} FROM projects ORDER BY sort_order, id"
+            "SELECT {PROJECT_COLUMNS} FROM projects ORDER BY section DESC, sort_order, id"
         ))
         .fetch_all(self.database.pool())
         .await?;
@@ -41,23 +44,31 @@ impl ProjectService {
             &request.url,
             &request.tags,
         )?;
+        let section = request.section.as_deref().unwrap_or("project");
+        if !SECTIONS.contains(&section) {
+            return Err(AppError::BadRequest(
+                "Section must be project or link".to_string(),
+            ));
+        }
         let sort_order = match request.sort_order {
             Some(value) => value,
             None => {
                 sqlx::query_scalar::<_, i64>(
-                    "SELECT COALESCE(MAX(sort_order), 0) + 10 FROM projects",
+                    "SELECT COALESCE(MAX(sort_order), 0) + 10 FROM projects WHERE section = ?",
                 )
+                .bind(section)
                 .fetch_one(self.database.pool())
                 .await?
             }
         };
         let result = sqlx::query(
-            "INSERT INTO projects (name, description, url, tags, sort_order) VALUES (?, ?, ?, ?, ?)",
+            "INSERT INTO projects (name, description, url, tags, section, sort_order) VALUES (?, ?, ?, ?, ?, ?)",
         )
         .bind(fields.name)
         .bind(fields.description)
         .bind(fields.url)
         .bind(fields.tags)
+        .bind(section)
         .bind(sort_order)
         .execute(self.database.pool())
         .await?;

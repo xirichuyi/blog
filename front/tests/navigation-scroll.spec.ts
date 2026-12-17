@@ -10,6 +10,10 @@ test('new routes start at the top and back/forward restores positions after dela
       id: index + 1, title: `Book ${index}`, author: 'Author', files: [], reading_status: 'want_to_read', progress: 0,
     })) } })
   })
+  // The projects page, with its bookmarked sites, tall enough to scroll.
+  await page.route('**/api/projects', route => route.fulfill({ json: { code: 200, message: 'ok', data: Array.from({ length: 30 }, (_, index) => ({
+    id: index + 1, name: `Site ${index}`, description: 'A site', url: `https://site${index}.example/`, tags: [], section: 'link', sort_order: index,
+  })) } }))
   await page.route('**/api/auth/session', route => route.fulfill({ status: 401, json: { code: 401, message: 'guest', data: null } }))
   await page.goto('/books')
   await expect(page.locator('.library-book')).toHaveCount(25)
@@ -19,6 +23,7 @@ test('new routes start at the top and back/forward restores positions after dela
   await page.getByRole('button', { name: 'Projects', exact: true }).click()
   await expect(page).toHaveURL(/\/projects$/)
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+  await expect(page.getByRole('link', { name: /Site 29/ })).toBeVisible()
   await page.evaluate(() => window.scrollTo({ top: 900, behavior: 'instant' }))
   await expect.poll(() => page.evaluate(() => Math.abs(scrollY - 900))).toBeLessThan(3)
   await page.goBack()

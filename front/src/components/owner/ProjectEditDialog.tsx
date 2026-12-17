@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { createProject, deleteProject, updateProject, type ProjectPayload } from '@/services/admin'
-import type { Project } from '@/services/api'
+import type { Project, ProjectSection } from '@/services/api'
 
 const EMPTY: ProjectPayload = { name: '', description: '', url: '', tags: [] }
 
@@ -16,13 +16,16 @@ function splitTags(value: string): string[] {
   return value.split(/[,，、\s]+/).map((tag) => tag.trim()).filter(Boolean)
 }
 
-/** Add or edit one entry of the self-hosted project list. */
+/** Add or edit one entry of the projects page: a project, or a bookmarked site. */
 export default function ProjectEditDialog({
   project,
+  section,
   onClose,
   onChanged,
 }: {
   project: Project | 'new' | null
+  /** The section a new entry is added to. */
+  section: ProjectSection
   onClose: () => void
   onChanged: () => Promise<void> | void
 }) {
@@ -31,6 +34,7 @@ export default function ProjectEditDialog({
   const [busy, setBusy] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const existing = project && project !== 'new' ? project : null
+  const noun = (existing?.section ?? section) === 'link' ? '网址' : '项目'
 
   useEffect(() => {
     if (!project) return
@@ -44,8 +48,8 @@ export default function ProjectEditDialog({
     try {
       const payload = { ...form, name: form.name.trim(), url: form.url.trim(), tags: splitTags(tagText) }
       if (existing) await updateProject(existing.id, payload)
-      else await createProject(payload)
-      toast.success(existing ? '项目已更新' : '项目已添加')
+      else await createProject({ ...payload, section })
+      toast.success(existing ? `${noun}已更新` : `${noun}已添加`)
       await onChanged()
       onClose()
     } catch (error) {
@@ -60,8 +64,8 @@ export default function ProjectEditDialog({
       <Dialog open={project !== null} onOpenChange={(open) => !open && !busy && onClose()}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>{existing ? '编辑项目' : '添加项目'}</DialogTitle>
-            <DialogDescription>链接以 / 开头表示站内页面，例如 /tools/2fa。</DialogDescription>
+            <DialogTitle>{existing ? `编辑${noun}` : `添加${noun}`}</DialogTitle>
+            <DialogDescription>{noun === '网址' ? '填写完整网址，例如 https://example.com/。' : '链接以 / 开头表示站内页面，例如 /tools/2fa。'}</DialogDescription>
           </DialogHeader>
           <div className="grid gap-4">
             <div className="grid gap-2">
@@ -101,11 +105,11 @@ export default function ProjectEditDialog({
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
         title={`删除「${existing?.name ?? ''}」？`}
-        description="这个项目会从列表中移除。"
+        description={`这个${noun}会从列表中移除。`}
         onConfirm={async () => {
           if (!existing) return
           await deleteProject(existing.id)
-          toast.success('项目已删除')
+          toast.success(`${noun}已删除`)
           await onChanged()
           onClose()
         }}

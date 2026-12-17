@@ -1,9 +1,9 @@
 import MiniSearch, { type SearchResult as MiniResult } from 'minisearch'
-import { getSearchIndex, listBooks, listProjects, type SearchDocument } from '@/services/api'
+import { getAbout, getSearchIndex, listBooks, listProjects, type SearchDocument } from '@/services/api'
 import { adminGetSearchIndex, POST_STATUS } from '@/services/admin'
 import { isCjk, markdownToText, tokenize } from './text'
 
-export type SearchKind = 'command' | 'page' | 'post' | 'project' | 'book' | 'category' | 'tag'
+export type SearchKind = 'command' | 'page' | 'post' | 'project' | 'link' | 'book' | 'category' | 'tag'
 
 export type SearchAction = 'toggle-theme' | 'new-post'
 
@@ -34,6 +34,7 @@ export const KIND_LABEL: Record<SearchKind, string> = {
   page: '页面',
   post: '文章',
   project: '项目与工具',
+  link: '常用网址',
   book: '书架',
   category: '分类',
   tag: '标签',
@@ -86,17 +87,21 @@ function termItems(documents: SearchDocument[]): SearchItem[] {
 /** Loads every source; one that fails leaves the others searchable. */
 async function loadItems(owner: boolean): Promise<SearchItem[]> {
   const settle = <T,>(promise: Promise<T>, fallback: T) => promise.catch(() => fallback)
-  const [posts, projects, books] = await Promise.all([
+  const [posts, projects, books, about] = await Promise.all([
     settle(owner ? adminGetSearchIndex() : getSearchIndex(), []),
     settle(listProjects(), []),
     settle(listBooks(), []),
+    settle(getAbout().then((data) => markdownToText(data.content)), ''),
   ])
   return [
+    // The about page is found by what it says, too.
+    ...PAGES.map((page) => (page.id === 'page:/about' ? { ...page, text: about } : page)),
     ...postItems(posts),
     ...termItems(posts),
+    // Projects, and the bookmarked sites listed beneath them (常用网址).
     ...projects.map((project): SearchItem => ({
       id: `project:${project.id}`,
-      kind: 'project',
+      kind: project.section === 'link' ? 'link' : 'project',
       title: project.name,
       meta: project.url.replace(/^https?:\/\//, '').replace(/\/$/, '') || project.tags.join(' · '),
       text: project.description,
@@ -155,7 +160,7 @@ const cache = new Map<boolean, Promise<SearchIndex>>()
 export function loadSearchIndex(owner: boolean): Promise<SearchIndex> {
   let index = cache.get(owner)
   if (!index) {
-    index = loadItems(owner).then((items) => buildIndex([...commands(owner), ...PAGES, ...items]))
+    index = loadItems(owner).then((items) => buildIndex([...commands(owner), ...items]))
     index.catch(() => cache.delete(owner))
     cache.set(owner, index)
   }

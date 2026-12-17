@@ -9,6 +9,8 @@ pub struct Project {
     /// A site path such as `/tools/2fa`, or an absolute http(s) URL; empty for none.
     pub url: String,
     pub tags: Vec<String>,
+    /// `project` (自建项目) or `link` (常用网址).
+    pub section: String,
     pub sort_order: i64,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
@@ -21,6 +23,7 @@ pub struct ProjectRow {
     pub description: String,
     pub url: String,
     pub tags: String,
+    pub section: String,
     pub sort_order: i64,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
@@ -34,6 +37,7 @@ impl From<ProjectRow> for Project {
             description: row.description,
             url: row.url,
             tags: serde_json::from_str(&row.tags).unwrap_or_default(),
+            section: row.section,
             sort_order: row.sort_order,
             created_at: row.created_at,
             updated_at: row.updated_at,
@@ -50,7 +54,9 @@ pub struct CreateProjectRequest {
     pub url: String,
     #[serde(default)]
     pub tags: Vec<String>,
-    /// Omitted places the project at the end of the list.
+    /// `project` (the default) or `link`.
+    pub section: Option<String>,
+    /// Omitted places the project at the end of its section.
     pub sort_order: Option<i64>,
 }
 

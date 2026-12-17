@@ -8,11 +8,11 @@ use chuyi_uk_back::database::repositories::{PostRepository, TagRepository};
 use chuyi_uk_back::database::Database;
 use chuyi_uk_back::handlers::post_handler;
 use chuyi_uk_back::models::{
-    ApiResponse, CreatePostRequest, CreateTagRequest, NullablePatch, PostListQuery, PostStatus,
-    UpdatePostRequest,
+    ApiResponse, CreatePostRequest, CreateProjectRequest, CreateTagRequest, NullablePatch,
+    PostListQuery, PostStatus, UpdatePostRequest,
 };
 use chuyi_uk_back::services::post_service::UnlockOutcome;
-use chuyi_uk_back::services::{PostService, Services};
+use chuyi_uk_back::services::{PostService, ProjectService, Services};
 use chuyi_uk_back::utils::R2Storage;
 use sqlx::sqlite::SqlitePoolOptions;
 use std::sync::Arc;
@@ -472,4 +472,49 @@ async fn search_documents_never_reveal_what_a_visitor_cannot_read() {
     assert_eq!(everything.len(), 3);
     let json = serde_json::to_string(&everything).expect("serialize admin index");
     assert!(json.contains("只有密码") && json.contains("还没写完"));
+}
+
+#[tokio::test]
+async fn bookmarked_sites_are_a_section_of_their_own_on_the_projects_page() {
+    let database = setup_test_db().await;
+    let service = ProjectService::new(database);
+    let request = |name: &str, section: Option<&str>| CreateProjectRequest {
+        name: name.to_string(),
+        description: String::new(),
+        url: "https://a.example/".to_string(),
+        tags: vec![],
+        section: section.map(str::to_string),
+        sort_order: None,
+    };
+
+    // The migration brings the sites that were hard-coded in the front end.
+    let seeded = service.list().await.expect("list");
+    assert!(seeded
+        .iter()
+        .any(|p| p.section == "link" && p.name == "Cloudflare"));
+    assert!(seeded
+        .iter()
+        .any(|p| p.section == "project" && p.name.starts_with("OCI Pilot")));
+
+    // A new entry goes last in its own section; a project by default.
+    let site = service
+        .create(request("新网址", Some("link")))
+        .await
+        .expect("create site");
+    let project = service
+        .create(request("新项目", None))
+        .await
+        .expect("create project");
+    assert_eq!(project.section, "project");
+    let last = |section: &str, list: &[chuyi_uk_back::models::Project]| {
+        list.iter()
+            .filter(|p| p.section == section)
+            .max_by_key(|p| p.sort_order)
+            .map(|p| p.id)
+    };
+    let list = service.list().await.expect("list");
+    assert_eq!(last("link", &list), Some(site.id));
+    assert_eq!(last("project", &list), Some(project.id));
+
+    assert!(service.create(request("x", Some("other"))).await.is_err());
 }

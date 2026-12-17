@@ -51,9 +51,10 @@ and rollback requirements are documented in [`ARCHITECTURE.md`](ARCHITECTURE.md)
 
 ## Public project discovery
 
-The project list is stored in SQLite and edited on the Projects page.
-`front/src/lib/projects.json` is the build-time snapshot: the Projects screen
-shows it until `/api/projects` answers, and `front/scripts/build-seo.mjs` uses
+The project list and the bookmarked sites under it (常用网址, `section =
+'link'`) are stored in SQLite and edited on the Projects page; the site search
+finds both. `front/src/lib/projects.json` is the build-time snapshot of the
+projects: the Projects screen shows it until `/api/projects` answers, and `front/scripts/build-seo.mjs` uses
 it for the prerendered page. Copy edits back into it when the SEO page should
 follow them. `npm run build` generates route-specific HTML
 under `dist/__seo/` for `/projects`, `/tools/2fa`, `/tools/gitbook2epub`, and

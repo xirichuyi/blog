@@ -1,13 +1,14 @@
 use crate::models::{
-    ApiResponse, CreatePostRequest, Page, PostListQuery, PostStatus, SearchDocument,
-    UnlockPostRequest, UpdatePostRequest, UpdatePostTagsRequest,
+    ApiResponse, CreatePostRequest, Page, PostListQuery, PostStatus, UnlockPostRequest,
+    UpdatePostRequest, UpdatePostTagsRequest,
 };
 use crate::services::post_service::UnlockOutcome;
 use crate::services::Services;
 use crate::utils::client_ip::client_ip;
 use crate::utils::error::{ApiResult, AppError};
 use axum::extract::{ConnectInfo, Path, Query, State};
-use axum::http::HeaderMap;
+use axum::http::{header, HeaderMap, HeaderName};
+use axum::response::IntoResponse;
 use axum::Json;
 use std::collections::HashMap;
 use std::net::{IpAddr, SocketAddr};
@@ -112,17 +113,33 @@ pub async fn list_posts(
 }
 
 /// GET /api/search —— 站内搜索索引：已发布文章的完整正文（加密文章不含正文）。
-pub async fn search_index(State(services): State<Services>) -> ApiResult<Vec<SearchDocument>> {
+///
+/// 浏览器缓存 5 分钟，过期后先用旧的、后台再更新；`CDN-Cache-Control` 让 CDN
+/// （在配置了缓存规则时）同样缓存 5 分钟。新文章最多晚几分钟出现在搜索里。
+pub async fn search_index(State(services): State<Services>) -> Result<impl IntoResponse, AppError> {
     let documents = services.post.search_documents(false).await?;
-    Ok(Json(ApiResponse::success(documents)))
+    Ok((
+        [
+            (
+                header::CACHE_CONTROL,
+                "public, max-age=300, stale-while-revalidate=86400",
+            ),
+            (HeaderName::from_static("cdn-cache-control"), "max-age=300"),
+        ],
+        Json(ApiResponse::success(documents)),
+    ))
 }
 
 /// GET /api/admin/search —— 后台的搜索索引：另含草稿、私密文章和加密文章的正文。
+/// 从不缓存：草稿和加密正文不能留在任何缓存里。
 pub async fn admin_search_index(
     State(services): State<Services>,
-) -> ApiResult<Vec<SearchDocument>> {
+) -> Result<impl IntoResponse, AppError> {
     let documents = services.post.search_documents(true).await?;
-    Ok(Json(ApiResponse::success(documents)))
+    Ok((
+        [(header::CACHE_CONTROL, "private, no-store")],
+        Json(ApiResponse::success(documents)),
+    ))
 }
 
 pub async fn admin_get_post(

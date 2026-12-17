@@ -50,7 +50,7 @@ implementations from drifting apart.
 ## Data ownership
 
 - SQLite stores posts, categories, tags, book metadata, changelog entries and
-  the self-hosted project list (`/api/projects`).
+  the self-hosted project list with the bookmarked sites (`/api/projects`).
 - R2 stores images, videos, and ebook files.
 - The backend service runs as `www-data`; the database directory and all SQLite
   sidecar files must remain owned and writable by that account.

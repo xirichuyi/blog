@@ -128,12 +128,14 @@
   color: hsl(var(--tint));
 }
 
-.site-search-icon[data-kind='project'] { --tint: 200 25% 42%; }
+.site-search-icon[data-kind='project'],
+.site-search-icon[data-kind='link'] { --tint: 200 25% 42%; }
 .site-search-icon[data-kind='book'] { --tint: 28 35% 45%; }
 .site-search-icon[data-kind='page'],
 .site-search-icon[data-kind='command'] { --tint: var(--muted-foreground); }
 
-[data-theme='dark'] .site-search-icon[data-kind='project'] { --tint: 200 30% 68%; }
+[data-theme='dark'] .site-search-icon[data-kind='project'],
+[data-theme='dark'] .site-search-icon[data-kind='link'] { --tint: 200 30% 68%; }
 [data-theme='dark'] .site-search-icon[data-kind='book'] { --tint: 28 40% 68%; }
 
 .site-search-icon > svg {

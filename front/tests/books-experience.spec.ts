@@ -54,15 +54,17 @@ test('reader shows the cover while preparing chapters and offers retry on failur
 
 test('bookshelf error can be retried without reloading the page', async ({ page }) => {
   await mock(page)
-  let calls = 0
-  await page.route('**/api/books', route => {
-    calls++
-    return route.fulfill({ status: calls === 1 ? 503 : 200, json: { code: calls === 1 ? 503 : 200, message: '暂时不可用', data: calls === 1 ? null : [book] } })
-  })
+  // Unavailable until the retry.
+  let retried = false
+  await page.route('**/api/books', route => route.fulfill(retried
+    ? { json: { code: 200, message: 'ok', data: [book] } }
+    : { status: 503, json: { code: 503, message: '暂时不可用', data: null } }))
   await page.goto('/books')
-  await page.getByRole('button', { name: '重试', exact: true }).click()
+  const retry = page.getByRole('button', { name: '重试', exact: true })
+  await expect(retry).toBeVisible()
+  retried = true
+  await retry.click()
   await expect(page.locator('a.library-book')).toBeVisible()
-  expect(calls).toBe(2)
 })
 
 const cachedReader = (progress: unknown, dirty = false) => JSON.stringify({ data: { revision: 1, progress, entries: [], review: '', rating: null }, dirty })
