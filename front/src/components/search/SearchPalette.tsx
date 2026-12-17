@@ -118,6 +118,21 @@ export default function SearchPalette({ open, onOpenChange }: { open: boolean; o
     setRecent(readRecent())
   }, [open])
 
+  // The height the keyboard leaves visible, so on a phone the results end
+  // above it and every one can be scrolled to.
+  useEffect(() => {
+    const viewport = window.visualViewport
+    if (!open || !viewport) return
+    const root = document.documentElement
+    const fit = () => root.style.setProperty('--site-search-viewport', `${viewport.height}px`)
+    fit()
+    viewport.addEventListener('resize', fit)
+    return () => {
+      viewport.removeEventListener('resize', fit)
+      root.style.removeProperty('--site-search-viewport')
+    }
+  }, [open])
+
   const trimmed = query.trim()
   const words = useMemo(() => needles(trimmed), [trimmed])
 
@@ -176,7 +191,6 @@ export default function SearchPalette({ open, onOpenChange }: { open: boolean; o
         <DialogPrimitive.Overlay className="site-search-overlay" />
         <DialogPrimitive.Content className="site-search" aria-describedby={undefined}>
           <DialogPrimitive.Title className="sr-only">搜索</DialogPrimitive.Title>
-          <div className="site-search-head">
           <div className="site-search-bar">
             <Search aria-hidden="true" />
             <input
@@ -197,9 +211,6 @@ export default function SearchPalette({ open, onOpenChange }: { open: boolean; o
               enterKeyHint="go"
             />
             {loading && <Loader2 className="animate-spin" aria-label="正在载入" />}
-          </div>
-          {/* Phones: the search fills the screen, and is left by this. */}
-          <DialogPrimitive.Close className="site-search-cancel">取消</DialogPrimitive.Close>
           </div>
 
           {(flat.length > 0 || (trimmed && index) || failed) && (
