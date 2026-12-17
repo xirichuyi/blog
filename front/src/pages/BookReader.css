@@ -210,7 +210,7 @@ html[data-reader-theme] body, html[data-reader-theme] #root {
 .reader-toc .reader-notes-list li button { display: grid; gap: 6px; width: 100%; padding: 12px; border: 0; border-radius: 12px; background: transparent; text-align: left; cursor: pointer; }
 .reader-toc .reader-notes-list li button:hover { background: var(--reader-bg); }
 .reader-notes-where { color: var(--reader-soft); font-size: 11px; letter-spacing: 0.02em; }
-.reader-notes-quote { padding-left: 9px; border-left: 2px solid color-mix(in srgb, var(--reader-accent) 45%, transparent); color: var(--reader-soft); font-family: Georgia, 'Noto Serif SC', serif; font-size: 12.5px; line-height: 1.65; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.reader-notes-quote { padding-left: 9px; border-left: 2px solid color-mix(in srgb, var(--reader-accent) 45%, transparent); color: var(--reader-soft); font-family: Georgia, var(--font-literary); font-size: 12.5px; line-height: 1.65; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .reader-notes-note { color: var(--reader-ink); font-size: 13.5px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .reader-toc > .reader-notes-empty { padding: 28px 12px; text-align: center; line-height: 1.7; }
 
@@ -242,7 +242,7 @@ html[data-reader-theme] body, html[data-reader-theme] #root {
 .reader-note-header { display: flex; justify-content: space-between; align-items: center; min-height: 30px; margin: -2px -6px 8px 0; color: var(--reader-soft); font-size: 12px; font-weight: 600; letter-spacing: 0.02em; }
 .reader-note-header button { display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 8px; background: transparent; color: var(--reader-soft) !important; cursor: pointer; }
 .reader-note-header button:hover { background: var(--reader-bg); color: var(--reader-ink) !important; }
-.reader-annotation-card blockquote { margin: 0 0 10px; padding: 1px 0 1px 10px; border-left: 2px solid color-mix(in srgb, var(--reader-accent) 45%, transparent); color: var(--reader-soft); font-family: Georgia, 'Noto Serif SC', serif; font-size: 12.5px; line-height: 1.7; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.reader-annotation-card blockquote { margin: 0 0 10px; padding: 1px 0 1px 10px; border-left: 2px solid color-mix(in srgb, var(--reader-accent) 45%, transparent); color: var(--reader-soft); font-family: Georgia, var(--font-literary); font-size: 12.5px; line-height: 1.7; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .reader-annotation-card textarea { display: block; width: 100%; min-height: 76px; max-height: 38dvh; resize: none; border: 1px solid var(--reader-line); border-radius: 10px; padding: 9px 11px; outline: none; background: var(--reader-bg); color: var(--reader-ink); font: inherit; font-size: 16px; line-height: 1.6; transition: border-color 140ms ease, background 140ms ease; }
 .reader-annotation-card textarea:focus { border-color: color-mix(in srgb, var(--reader-accent) 55%, transparent); background: var(--reader-paper); }
 .reader-annotation-card textarea::placeholder { color: var(--reader-soft); opacity: 0.7; }

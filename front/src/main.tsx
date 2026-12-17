@@ -7,6 +7,11 @@ import App from './App'
 import { RouteScroll } from '@/components/RouteScroll'
 import './index.css'
 
+// Fonts must never block the first paint: their stylesheet (some 60 KB of
+// @font-face rules for the Chinese slices) loads on its own, and text shows in
+// system fonts until the files arrive.
+void import('./fonts')
+
 createRoot(document.getElementById('root')!).render(
   <HelmetProvider>
     <ThemeProvider>

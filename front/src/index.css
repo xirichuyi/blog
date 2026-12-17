@@ -4,10 +4,10 @@
 
 @layer base {
   :root {
-    --font-display: 'Bricolage Grotesque', 'Noto Sans SC', ui-sans-serif, system-ui, sans-serif;
-    --font-body: 'Bricolage Grotesque', 'Noto Sans SC', ui-sans-serif, system-ui, sans-serif;
-    --font-literary: 'Noto Serif SC', ui-serif, 'Songti SC', SimSun, serif;
-    --font-code: 'Fira Code', 'SFMono-Regular', Menlo, Consolas, monospace;
+    --font-display: 'Bricolage Grotesque Variable', 'Noto Sans SC Variable', ui-sans-serif, system-ui, sans-serif;
+    --font-body: 'Bricolage Grotesque Variable', 'Noto Sans SC Variable', ui-sans-serif, system-ui, sans-serif;
+    --font-literary: 'Noto Serif SC Variable', ui-serif, 'Songti SC', SimSun, serif;
+    --font-code: 'Fira Code Variable', 'SFMono-Regular', Menlo, Consolas, monospace;
     --background: 42 30% 97%;
     --foreground: 150 9% 16%;
     --card: 42 35% 99%;

@@ -10,8 +10,8 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ['Bricolage Grotesque', 'Noto Sans SC', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        mono: ['Fira Code', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
+        sans: ['Bricolage Grotesque Variable', 'Noto Sans SC Variable', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        mono: ['Fira Code Variable', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
       },
       colors: {
         border: 'hsl(var(--border))',
