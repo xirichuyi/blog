@@ -1,6 +1,7 @@
 // Typed API client for the Rust/Axum blog backend.
 // In prod the SPA is same-origin behind nginx; media assets are public R2 URLs.
 import { ApiError, apiRequest, apiUrl, assetUrl, type ApiPage } from './http'
+import { stripMarkdown } from '@/lib/markdown-text'
 
 export interface Article {
   id: string
@@ -125,29 +126,6 @@ export function imageUrl(p?: string): string | undefined {
 function formatDate(iso: string): string {
   if (!iso) return ''
   return new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
-}
-
-/** Strip Markdown to a plain-text excerpt. */
-export function stripMarkdown(md: string, maxLength = 140): string {
-  if (!md) return ''
-  const text = md
-    .replace(/^:::[^\n]*$/gm, '')
-    .replace(/^#{1,6}\s+/gm, '')
-    .replace(/\*\*(.*?)\*\*/g, '$1')
-    .replace(/\*(.*?)\*/g, '$1')
-    .replace(/```[\s\S]*?```/g, '')
-    .replace(/`([^`]+)`/g, '$1')
-    .replace(/!\[([^\]]*)\]\([^)]+\)/g, '$1')
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-    .replace(/^>\s+/gm, '')
-    .replace(/^[\s]*[-*+]\s+/gm, '')
-    .replace(/^[\s]*\d+\.\s+/gm, '')
-    .replace(/<[^>]*>/g, '')
-    .replace(/https?:\/\/\S+/g, '') // strip bare URLs — they read terribly as a subtitle
-    .replace(/\n+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-  return text.length > maxLength ? text.slice(0, maxLength).trimEnd() + '…' : text
 }
 
 /** Clean a stored excerpt for display (drop bare URLs); '' if nothing meaningful remains. */

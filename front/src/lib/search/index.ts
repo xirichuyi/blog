@@ -1,32 +1,9 @@
-import MiniSearch, { type SearchResult as MiniResult } from 'minisearch'
 import { getAbout, getSearchIndex, listBooks, listProjects, type SearchDocument } from '@/services/api'
 import { adminGetSearchIndex, POST_STATUS } from '@/services/admin'
-import { isCjk, markdownToText, tokenize } from './text'
+import { markdownToText } from '@/lib/markdown-text'
+import { buildIndex, type SearchIndex, type SearchItem, type SearchKind } from './engine'
 
-export type SearchKind = 'command' | 'page' | 'post' | 'project' | 'link' | 'book' | 'category' | 'tag'
-
-export type SearchAction = 'toggle-theme' | 'new-post'
-
-/** Everything the search can find, in one shape. */
-export interface SearchItem {
-  id: string
-  kind: SearchKind
-  title: string
-  /** Shown under the title: a date, a category, an author. */
-  meta: string
-  /** Plain text the excerpt is taken from. */
-  text: string
-  url?: string
-  /** Router state for `url`, such as the archive's filter. */
-  state?: unknown
-  external?: boolean
-  action?: SearchAction
-  locked?: boolean
-  /** Only the signed-in owner can see it. */
-  hidden?: boolean
-  /** Extra words that find it, never shown. */
-  keywords?: string
-}
+export type { SearchAction, SearchIndex, SearchItem, SearchKind } from './engine'
 
 /** Groups in the order they are listed when equally relevant. */
 export const KIND_LABEL: Record<SearchKind, string> = {
@@ -69,6 +46,7 @@ function postItems(documents: SearchDocument[]): SearchItem[] {
     locked: post.locked,
     hidden: post.status !== POST_STATUS.Published,
     keywords: [post.category_name, ...post.tags].filter(Boolean).join(' '),
+    date: post.created_at,
   }))
 }
 
@@ -118,40 +96,6 @@ async function loadItems(owner: boolean): Promise<SearchItem[]> {
       url: '/books',
     })),
   ]
-}
-
-export interface SearchIndex {
-  search: (query: string) => SearchItem[]
-  items: Map<string, SearchItem>
-}
-
-function buildIndex(items: SearchItem[]): SearchIndex {
-  const engine = new MiniSearch<SearchItem>({
-    fields: ['title', 'keywords', 'meta', 'text'],
-    tokenize,
-    // Terms arrive already normalized by tokenize().
-    processTerm: (term) => term,
-    searchOptions: {
-      tokenize,
-      processTerm: (term) => term,
-      boost: { title: 6, keywords: 3, meta: 1.5, text: 1 },
-      combineWith: 'AND',
-      // The word being typed is matched as a prefix; longer Latin words forgive a typo.
-      prefix: (_term, i, terms) => i === terms.length - 1,
-      fuzzy: (term) => (!isCjk(term) && term.length > 4 ? 0.2 : false),
-    },
-  })
-  engine.addAll(items)
-  const byId = new Map(items.map((item) => [item.id, item]))
-  const toItems = (results: MiniResult[]) => results.flatMap((result) => byId.get(result.id) ?? [])
-  return {
-    items: byId,
-    search(query) {
-      // Every word must match; if nothing does, any word may.
-      const all = engine.search(query)
-      return toItems(all.length ? all : engine.search(query, { combineWith: 'OR' }))
-    },
-  }
 }
 
 /** Built once per visit (again after signing in or out), on the first search. */

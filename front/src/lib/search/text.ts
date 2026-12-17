@@ -2,12 +2,15 @@
 // spaces between words, so CJK runs are cut into overlapping pairs of
 // characters (bigrams), the usual dictionary-free approach: "搜索引擎" becomes
 // 搜索 · 索引 · 引擎, and any two-character word in it can be found. Other
-// scripts split on letters and digits. Index and query go through the same
-// function.
+// scripts split on letters and digits, and a compound name is also indexed by
+// its parts: "useEffect" as useeffect · use · effect, "React18" as react18 ·
+// react · 18. Index and query go through the same function.
 
 const CJK_CHAR = /[぀-ヿ㐀-䶿一-鿿豈-﫿가-힯]/
 const CJK_RUNS = /[぀-ヿ㐀-䶿一-鿿豈-﫿가-힯]+|[^぀-ヿ㐀-䶿一-鿿豈-﫿가-힯]+/g
 const WORDS = /[\p{L}\p{N}]+/gu
+// The parts of a compound name: HTMLParser, useEffect, React18.
+const PARTS = /\p{Lu}+(?!\p{Ll})|\p{Lu}?\p{Ll}+|\p{N}+|[^\p{Lu}\p{Ll}\p{N}]+/gu
 
 /** Folds width and case, so "ＡＩ" finds "ai". */
 export function normalize(text: string): string {
@@ -32,37 +35,37 @@ export function isCjk(text: string): boolean {
   return CJK_CHAR.test(text)
 }
 
+/** The runs of a text: each Chinese run and each other word, in their own case. */
+function runs(text: string): string[] {
+  return (text.normalize('NFKC').match(WORDS) ?? []).flatMap((word) => word.match(CJK_RUNS) ?? [])
+}
+
+/** The runs of a query, normalized: what the reader typed, word by word. */
+export function queryRuns(query: string): string[] {
+  return runs(query).map((run) => run.toLowerCase())
+}
+
 export function tokenize(text: string): string[] {
   const tokens: string[] = []
-  for (const word of normalize(text).match(WORDS) ?? []) {
-    for (const run of word.match(CJK_RUNS) ?? []) {
-      if (!isCjk(run)) tokens.push(run)
-      else if (run.length === 1) tokens.push(run)
+  for (const run of runs(text)) {
+    if (isCjk(run)) {
+      if (run.length === 1) tokens.push(run)
       else for (let i = 0; i < run.length - 1; i++) tokens.push(run.slice(i, i + 2))
+      continue
     }
+    tokens.push(run.toLowerCase())
+    const parts = run.match(PARTS) ?? []
+    if (parts.length > 1) for (const part of parts) tokens.push(part.toLowerCase())
   }
   return tokens
 }
 
 /** The words of a query to look for in a result's text, longest first. */
 export function needles(query: string): string[] {
-  const words = (normalize(query).match(WORDS) ?? []).flatMap((word) => word.match(CJK_RUNS) ?? [])
+  const words = queryRuns(query)
   // A Chinese run matches whole when it can; its pairs catch the rest.
   const all = new Set([...words, ...words.filter(isCjk).flatMap((run) => tokenize(run))])
   return [...all].filter(Boolean).sort((a, b) => b.length - a.length)
-}
-
-/** Markdown as plain text: what a reader sees, for indexing and excerpts. */
-export function markdownToText(markdown: string): string {
-  return markdown
-    .replace(/^(`{3,}|~{3,})[^\n]*$/gm, ' ')
-    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/^\s{0,3}(#{1,6}|>|[-*+]|\d+[.)])\s+/gm, '')
-    .replace(/[*_~`|]+/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
 }
 
 export interface Segment {
@@ -89,13 +92,17 @@ export function highlight(text: string, words: string[]): Segment[] {
   return segments
 }
 
-/** A short passage of `text` around the first match, or its opening. */
+/**
+ * A short passage of `text` around a match, or its opening. `words` come
+ * longest first, so the whole phrase is preferred to a part of it found earlier.
+ */
 export function excerpt(text: string, words: string[], length = 96): string {
   const lower = fold(text)
-  const at = words.reduce((first, word) => {
-    const found = lower.indexOf(word)
-    return found !== -1 && (first === -1 || found < first) ? found : first
-  }, -1)
+  let at = -1
+  for (const word of words) {
+    at = lower.indexOf(word)
+    if (at !== -1) break
+  }
   if (at <= 24) return text.length > length ? `${text.slice(0, length)}…` : text
   const start = at - 24
   const end = Math.min(text.length, start + length)

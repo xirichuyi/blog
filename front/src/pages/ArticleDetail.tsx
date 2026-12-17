@@ -18,11 +18,11 @@ import {
 import {
   getAdjacentArticles,
   getArticle,
-  stripMarkdown,
   toArticle,
   type AdjacentArticles,
   type Article,
 } from '@/services/api'
+import { stripMarkdown } from '@/lib/markdown-text'
 import { Markdown } from '@/components/Markdown'
 import { SEO } from '@/components/SEO'
 import { PageLoading } from '@/components/PageLoading'
